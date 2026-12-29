@@ -27,6 +27,12 @@ func localFolder() throws -> URL {
 }
 final class Model: ObservableObject, @unchecked Sendable {
   @Published var look = Look()
+  @Published var chineseMode = ChineseMode.preferred
+  @Published var isTranslation = false
+  @Published var translationJob: EnglishJob?
+  @Published var includeEnglish = false
+  var translatedText: Manuscript?
+  var originalText: TextSource?
   @Published var saved = [URL]()
   var sharing: NSSharingService?
   @Published var catalog = [LibraryBook]()
@@ -143,6 +149,10 @@ final class Model: ObservableObject, @unchecked Sendable {
     source = nil
     details = nil
     manuscript = sample
+    originalText = nil
+    translatedText = nil
+    includeEnglish = false
+    isTranslation = false
     name = ""
     ready = false
     message = ""
@@ -161,7 +171,7 @@ final class Model: ObservableObject, @unchecked Sendable {
     p.prompt = tr("开始解析", "Import")
     if p.runModal() == .OK, let url = p.url { load(url) }
   }
-  func load(_ url: URL) {
+  func load(_ url: URL, shelfBook: LibraryBook? = nil) {
     guard !working && !importing && !sending else {
       busyAlert()
       return
@@ -170,7 +180,7 @@ final class Model: ObservableObject, @unchecked Sendable {
       notice = tr("请选择本机文件。", "Choose a file on this Mac.")
       return
     }
-    guard ["txt", "pdf"].contains(url.pathExtension.lowercased()) else {
+    guard ["txt", "pdf"].contains(url.pathExtension.lowercased()) || (shelfBook?.url == url && accepts(url)) else {
       notice = tr("请选择 PDF 或 TXT。", "Choose a PDF or TXT file.")
       return
     }
@@ -192,6 +202,7 @@ final class Model: ObservableObject, @unchecked Sendable {
     value = 0
     message = tr("正在打开书籍", "Opening book")
     result = nil
+    let mode = chineseMode
     let scanAll = force
     let work = Progress(totalUnitCount: 1)
     cancel = work
@@ -199,7 +210,16 @@ final class Model: ObservableObject, @unchecked Sendable {
       do {
         let pdf: PDFDocument?
         let book: Manuscript
-        if url.pathExtension.lowercased() == "txt" {
+        if shelfBook != nil {
+          pdf = nil
+          book = try epubText(url) { i, total in
+            if work.isCancelled { throw CancellationError() }
+            DispatchQueue.main.async {
+              self.value = Double(i+1) / Double(total) * 0.94
+              self.message = tr("提取文字副本", "Extracting text") + "  ·  \(i+1) / \(total)"
+            }
+          }
+        } else if url.pathExtension.lowercased() == "txt" {
           pdf = nil
           book = try readTXT(url)
         } else {
@@ -218,7 +238,10 @@ final class Model: ObservableObject, @unchecked Sendable {
           }
         }
         if work.isCancelled { throw CancellationError() }
-        let details = infoFromOriginal(url, pdf, book)
+        let raw = TextSource(book: book, info: shelfBook?.info ?? infoFromOriginal(url, pdf, book))
+        let converted = try raw.converted(mode, cancel: work)
+        if work.isCancelled { throw CancellationError() }
+        let details = converted.info
         let math = book.parts.prefix(180).contains {
           $0.text.contains("�")
             || $0.text.range(of: "[∑∏∫∆≤≥α-ω]", options: .regularExpression) != nil
@@ -230,13 +253,19 @@ final class Model: ObservableObject, @unchecked Sendable {
           self.source?.stopAccessingSecurityScopedResource()
           self.source = scope ? url : nil
           self.name = details.title
-          self.manuscript = book
+          self.originalText = raw
+          self.translatedText = nil
+          self.includeEnglish = false
+          self.isTranslation = false
+          self.manuscript = converted.book
           self.page = 0
           self.length = 0
           self.ready = true
           self.info =
             pdf == nil
-            ? tr("本地 TXT  ·  \(book.parts.count) 段", "TXT · \(book.parts.count) paragraphs")
+            ? (shelfBook == nil
+                ? tr("本地 TXT  ·  \(book.parts.count) 段", "TXT · \(book.parts.count) paragraphs")
+                : tr("EPUB 纯文字副本 · 不含图片和原版式", "EPUB text copy · No images or original layout"))
             : tr(
               "原书 \(book.total) 页   ·   OCR \(book.scans) 页   ·   保留原图 \(book.images) 页",
               "\(book.total) pages · \(book.scans) OCR · \(book.images) image pages")
@@ -343,7 +372,7 @@ struct Studio: View {
   @State var over = false
   var body: some View {
     HStack(spacing: 0) {
-      VStack(alignment: .leading, spacing: 13) {
+      VStack(alignment: .leading, spacing: 10) {
         HStack(spacing: 10) {
           Wordmark()
           Spacer()
@@ -395,16 +424,10 @@ struct Studio: View {
             : tr("自动提取文字，扫描页按需识别。TXT 无需 OCR。", "OCR runs as needed for PDFs. TXT skips OCR.")
         ).font(.caption).foregroundStyle(Ink.muted)
         Divider()
-        HStack(spacing: 10) {
-          Image(systemName: "book.fill").font(.title2).foregroundStyle(Ink.accent)
-          VStack(alignment: .leading, spacing: 4) {
-            Text(tr("Apple 图书 · EPUB", "Apple Books · EPUB")).font(
-              .system(size: 14, weight: .semibold))
-            Text(tr("舒读版 · 在 Apple 图书中切换明暗。", "Paper · Use Apple Books for light and dark modes."))
-              .font(.caption).foregroundStyle(Ink.muted)
-          }
-          Spacer()
+        TextOptions(m: m) {
+          if m.isTranslation { m.setChinese(m.chineseMode) } else { m.startEnglish() }
         }
+        Divider()
         HStack {
           Text(tr("阅读排版", "Layout")).font(.system(size: 16, weight: .semibold))
           Spacer()

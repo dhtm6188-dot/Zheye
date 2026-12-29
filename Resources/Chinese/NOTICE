@@ -1,0 +1,6 @@
+OpenCC 1.4.2 dictionaries, copyright OpenCC contributors (see AUTHORS).
+Source https://github.com/BYVoid/OpenCC
+Licensed under Apache License 2.0 (see LICENSE).
+Exported from the 1.4.2 macOS package to uncompressed TSV with opencc_dict.
+Zheye uses a separate Swift longest-match implementation, selects the first
+candidate and adds its own optional local mappings in Regional.tsv and Context.tsv.

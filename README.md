@@ -2,14 +2,47 @@
 
 <h1 align="center">折页 · Zheye</h1>
 
-<p align="center">在 Mac 上把 PDF 和 TXT 排成 EPUB，隔空投送到 iPhone，离线阅读。</p>
+<p align="center">在 Mac 上重排 PDF、繁体转简体、离线英译中，生成适合 iPhone 阅读的 EPUB。</p>
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a>　｜　<a href="https://github.com/dhtm6188-dot/Zheye/releases/latest">下载 Mac 版</a>　｜　<a href="LICENSE">MIT</a></p>
 
-![24 秒演示。先打开下载的《孫子兵法》，再用折页转换，同宽对照原始 PDF 和 EPUB，最后切换深色模式。](docs/images/demo-zh.gif)
+![折页 1.17 的 32 秒演示。将繁体《孫子兵法》转为简体，把英译本离线译成中文，选择纯中文或中英对照，再隔空投送到 iPhone。](docs/images/demo-zh.gif)
 
-**看金框里的第一段。** 手机要显示整页 PDF，一行要容纳四十多个字。折页把同一段话排成十几个字一行，字号还能自己调。原书在 Mac 上，投送到 iPhone 的是一本可以离线读的 EPUB。
+**同一本书，两种来源。** 动图先把《孫子兵法》的繁体原文排成简体 EPUB，再用 Lionel Giles 的英文译本演示离线翻译。两次转换都在 Mac 上完成。手机和系统投送界面为示意，书页使用实际导出的正文和样式，翻译等待时间已缩短。
 
-[下载本次演示的原始 PDF](https://zh.wikisource.org/api/rest_v1/page/pdf/%E5%AD%AB%E5%AD%90%E5%85%B5%E6%B3%95) · [查看维基文库原文](https://zh.wikisource.org/wiki/孫子兵法) · [旧版书架怎么更新](#一本书一个阅读位置)
+[下载繁体 PDF](https://zh.wikisource.org/api/rest_v1/page/pdf/%E5%AD%AB%E5%AD%90%E5%85%B5%E6%B3%95) · [下载英文 PDF](https://sites.ualberta.ca/~enoch/Readings/The_Art_Of_War.pdf) · [旧书更新说明](#一本书一个阅读位置)
+
+## 1.17 新功能
+
+### 繁体转简体，保留原来的用词
+
+导入 PDF 或 UTF-8 TXT，在「解析完成」或「书籍排版」里找到 **中文处理**。第一次使用时默认只转字形。切换选项时，折页从原文重新排版，不必再做 OCR。下次导入会沿用你上次的选择。
+
+| 中文处理 | 用词示例 |
+| --- | --- |
+| 保留原文 | 電腦軟體、網路、滑鼠、計程車 |
+| **繁体转简体 · 保留原用词（默认）** | 电脑软体、网路、滑鼠、计程车 |
+| 繁体转简体 · 改用大陆常用词 | 电脑软件、网络、鼠标、出租车 |
+
+![同一段《孙子兵法》在保留原文和默认简体模式下的实际 EPUB 排版](docs/images/scripts-zh.png)
+
+正文、章节、目录和书名使用本地词典，作者姓名只转字形。折页使用 [OpenCC 词典数据](https://github.com/BYVoid/OpenCC) 和 Swift 短语匹配，详见[第三方声明](Resources/Chinese/NOTICE)。遇到人名、地名及历史用语，建议对照原文。
+
+### 离线英译中，选纯中文或中英对照
+
+1. 使用 macOS 15 或更新版本，在系统设置中搜索「翻译语言」，确认已下载英语和简体中文。首次下载语言包需要联网。折页只使用已安装的 [Apple 本机翻译](https://developer.apple.com/documentation/Translation/TranslationSession)，没有云端翻译选项。
+2. 导入英文书，点 **英文译中文**。折页会显示进度，可以取消。机译可能误解专名和术语，建议先看几段预览。
+3. 译完后决定是否勾选 **附英文原文**。不勾选时只排中文译文，勾选后每段译文下方附上对应的英文。切换时无需重译。想回到未翻译的版本，点 **恢复英文原文**。
+
+![同一段英文经本机翻译后，左图只排中文，右图在每段中文后显示英文原文](docs/images/formats-zh.png)
+
+**在导出前选好格式。** Apple 图书里的明暗主题可以随时切换，已导出的 EPUB 不能在纯中文与中英对照之间切换。想保留两种排版，可分别导出并在书名里标明版本。两个文件的阅读进度独立。
+
+<details>
+<summary>已有 EPUB 能转换吗？</summary>
+
+在书架上右键点封面，选 **繁简转换或英译中 · 纯文字副本**。原件保留，副本会重新排版，不保留原图和脚注跳转。仅适用于可提取文字的 EPUB，不处理含加密资源或数字签名的书。PDF 中只保留为图片的页面也不会翻译。
+
+</details>
 
 ## 从下载的《孫子兵法》到 iPhone 夜读
 
@@ -17,11 +50,11 @@
 
 ### 1　打开 PDF，看看原来有多小
 
-在 Mac 下载上面的 PDF，在手机上按屏幕宽度看第 1 页。找到「始計第一」，注意金框里的文字。右边是同一本书导出后的正文。两边的手机画面等宽，左边保留整页和页边距，右边的文字会重新换行。
+以下步骤演示保留繁体原文的排版。在 Mac 下载上面的繁体 PDF，在手机上按屏幕宽度看第 1 页。找到「始計第一」，注意金框里的文字。右边是同一本书导出后的正文。两边的手机画面等宽，左边保留整页和页边距，右边的文字会重新换行。
 
 ![左为维基文库下载的 PDF 第 1 页，右为折页生成的 EPUB，均显示始計第一](docs/images/compare-zh.png)
 
-本次使用孙武《孫子兵法》的繁体原文。折页 1.16 实际处理了全部 **9 页**。PDF 原页按整页宽度渲染，EPUB 直接取导出的正文和样式，在 WebKit 中以 393 点宽的手机视口排版。金框用于定位段落。手机外框、下载操作、系统投送面板和明暗切换为示意，实际分页以阅读器为准。
+本次使用孙武《孫子兵法》的繁体原文。折页 1.17 实际处理了全部 **9 页**。PDF 原页按整页宽度渲染，EPUB 直接取导出的正文和样式，在 WebKit 中以 393 点宽的手机视口排版。金框用于定位段落。手机外框、下载操作、系统投送面板和明暗切换为示意，实际分页以阅读器为准。
 
 ### 2　在 Mac 导入同一个文件
 
@@ -35,13 +68,13 @@
 
 ### 3　核对书名和重排后的段落
 
-这次解析结果为 **9 页，OCR 0 页，保留原图 0 页**。演示中核对并整理了书名和作者，折页生成了书架封面。点 **调整排版**，翻到「始計第一」，可以调字号、行距和边距。
+这次解析结果为 **9 页，OCR 0 页，保留原图 0 页**。本例在「中文处理」选择「保留原文」，并核对了书名和作者，折页生成了书架封面。点 **调整排版**，翻到「始計第一」，可以调字号、行距和边距。
 
 <p align="center"><img src="docs/images/review-zh.png" width="540" alt="解析完成，孫子兵法，作者孫武，9 页均直接读取文字"></p>
 
 ![折页 Mac 排版预览中实际生成的始計第一正文](docs/images/layout-zh.png)
 
-- 直接用默认排版，点 **保存并投送**。
+- 确认书名和中文处理选项后，点 **保存并投送**。
 - 看过预览后，点 **生成 EPUB 并投送**。也可以点 **查看导入结果** 返回确认窗口。
 - 想稍后发送，选 **保存到书架**，再从书架选中封面，点 **隔空投送**。
 
@@ -127,6 +160,8 @@ open "build/折页.app"
 想看实现，可以从 [版面解析](Sources/Parse.swift)、[手机排版](Sources/Paper.swift)、[EPUB 导出](Sources/Ebook.swift) 和 [投送副本](Sources/Delivery.swift) 开始。项目的设计与迭代由作者和 OpenAI Codex 协作完成。
 
 ## 演示书目与授权
+
+英文版采用 [Lionel Giles 1910 年英译本](https://commons.wikimedia.org/wiki/File:The_Art_of_War_(Giles,_1910).pdf)，本机机译用来展示排版，不能替代中文原文。
 
 中文原文为孙武《孫子兵法》。演示使用[维基文库贡献者整理的版本](https://zh.wikisource.org/w/index.php?title=孫子兵法&oldid=12193261)及其[修订记录](https://zh.wikisource.org/w/index.php?title=孫子兵法&action=history)。原页添加了对照标记，正文经折页重排。相关演示图文按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.zh) 分享。英文演示见 [English README](README.en.md)。原站 PDF 可能随修订变化。
 

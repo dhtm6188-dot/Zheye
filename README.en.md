@@ -2,14 +2,47 @@
 
 <h1 align="center">Zheye · 折页</h1>
 
-<p align="center">Convert PDFs and text to EPUB on your Mac. AirDrop to iPhone and read offline.</p>
+<p align="center">Reflow PDFs, simplify Traditional Chinese and translate English to Chinese offline on your Mac.</p>
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong>　｜　<a href="https://github.com/dhtm6188-dot/Zheye/releases/latest">Download for Mac</a>　｜　<a href="LICENSE">MIT</a></p>
 
-![24-second demo. Open a downloaded PDF of The Art of War, convert it with Zheye, compare the same passage at equal phone widths and switch to Dark Mode.](docs/images/demo-en.gif)
+![32-second Zheye 1.17 demo showing PDF reflow, Traditional to Simplified Chinese conversion, offline English translation, Chinese-only and bilingual layouts, and AirDrop to iPhone.](docs/images/demo-en.gif)
 
-**Find the highlighted lines on the left.** Fitting the full PDF page on a phone shrinks the type. On the right, the same passage wraps to the width of the screen. Send the EPUB to your iPhone once, adjust the type size in Books and keep reading offline.
+**One book, two sources.** The demo opens Lionel Giles’s English edition of *The Art of War*, switches to the original Chinese to show character conversion, then translates the English PDF on a Mac. The pages use actual EPUB output. The phone and system picker are illustrations, and the translation sequence is sped up.
 
-[Download the original English PDF](https://sites.ualberta.ca/~enoch/Readings/The_Art_Of_War.pdf) · [Edition and credits](https://commons.wikimedia.org/wiki/File:The_Art_of_War_(Giles,_1910).pdf) · [Update older books](#one-book-one-reading-position)
+[English PDF](https://sites.ualberta.ca/~enoch/Readings/The_Art_Of_War.pdf) · [Traditional Chinese PDF](https://zh.wikisource.org/api/rest_v1/page/pdf/%E5%AD%AB%E5%AD%90%E5%85%B5%E6%B3%95) · [Update older books](#one-book-one-reading-position)
+
+## What’s new in 1.17
+
+### Translate English offline and choose a reading layout
+
+1. Use macOS 15 or later. In System Settings, search for “Translation Languages” and download English and Simplified Chinese. The initial download requires internet access. Zheye uses [Apple’s on-device translation](https://developer.apple.com/documentation/Translation/TranslationSession) with installed languages only. There is no cloud fallback.
+2. Import an English book and choose **Translate to Chinese**. You can follow the progress or cancel. Review names and technical terms against the source.
+3. Leave **Include English** off for Chinese text only. Turn it on to place the corresponding English passage after each translated paragraph. Switch between previews without translating again. Choose **Restore English** to return to the original.
+
+![Two real exports of the same passage. Chinese only on the left, Chinese and English paragraphs on the right.](docs/images/formats-en.png)
+
+**Choose before export.** You can switch between light and dark themes in Apple Books, but the EPUB’s language layout is fixed. To keep both, export twice and give each edition a distinct title. Each copy has its own reading position.
+
+### Simplify Chinese while keeping the author’s wording
+
+After importing a PDF or UTF-8 text file, use the **Chinese** menu in Layout or the review window. Character simplification is the default. Zheye remembers your last choice and rebuilds the preview from the original text without repeating OCR.
+
+| Setting | Example |
+| --- | --- |
+| Keep original | 電腦軟體、網路、滑鼠、計程車 |
+| **Simplify characters only (default)** | 电脑软体、网路、滑鼠、计程车 |
+| Simplify and adapt regional terms | 电脑软件、网络、鼠标、出租车 |
+
+![The original and simplified versions of the opening of Sun Tzu’s Chinese text, shown at the same width](docs/images/scripts-en.png)
+
+Zheye uses local [OpenCC dictionary data](https://github.com/BYVoid/OpenCC) and a Swift phrase matcher for the text, headings, contents and title. Author names get character conversion only. Check proper nouns against the source. See [third-party notices](Resources/Chinese/NOTICE).
+
+<details>
+<summary>Can I convert an existing EPUB?</summary>
+
+Right-click a cover and choose **Convert or translate a text-only copy**. The original stays on your shelf. The new copy omits images, original formatting and footnote links. Signed or encrypted EPUBs are excluded. PDF pages preserved as images cannot be translated.
+
+</details>
 
 ## From a downloaded PDF to night reading on iPhone
 
@@ -17,11 +50,11 @@ For Apple silicon Macs running macOS 14 or later. Unzip `Zheye-macOS-arm64.zip` 
 
 ### 1. Open the PDF at phone width
 
-Download the English PDF linked above. Turn to **page 4 of 66**, the first page of “Laying Plans.” The gold box marks the passage to compare. The two screens below have the same width. The PDF keeps the original page margins and line breaks. The EPUB fits the text to the screen.
+This walkthrough keeps the book in English. Download the English PDF linked above. Turn to **page 4 of 66**, the first page of “Laying Plans.” The gold box marks the passage to compare. The two screens below have the same width. The PDF keeps the original page margins and line breaks. The EPUB fits the text to the screen.
 
 ![Page 4 of The Art of War beside the same opening lines from the EPUB](docs/images/compare-en.png)
 
-We ran the complete PDF through Zheye 1.16. The left screen shows the actual PDF page fitted to the width of the display. The right uses the exported XHTML and stylesheet rendered in WebKit at a 393-point phone width. The phone frame, download and AirDrop controls, and theme switch are illustrations. Pagination varies by reader.
+We ran the complete PDF through Zheye 1.17. The left screen shows the actual PDF page fitted to the width of the display. The right uses the exported XHTML and stylesheet rendered in WebKit at a 393-point phone width. The phone frame, download and AirDrop controls, and theme switch are illustrations. Pagination varies by reader.
 
 ### 2. Import the same file on Mac
 
@@ -41,7 +74,7 @@ The actual run reported **66 source pages, 0 OCR attempts and 0 image pages**. W
 
 ![Mac preview of Laying Plans with type size, spacing and margin controls](docs/images/layout-en.png)
 
-- **Save & AirDrop** uses the default Paper layout and opens the system picker.
+- **Save & AirDrop** without translation uses the default Paper layout and opens the system picker.
 - After adjusting the layout, click **Build EPUB & AirDrop**. Use **Review** to return to the confirmation window.
 - **Save to shelf** keeps the book for later. Select the cover and click **AirDrop** when ready.
 
@@ -128,7 +161,7 @@ Start with [page analysis](Sources/Parse.swift), [phone layout](Sources/Paper.sw
 
 ## Demo source and credits
 
-Sun Tzu, *The Art of War*, translated by Lionel Giles in 1910. We used the 2000 Allandale Online Publishing edition [hosted by the University of Alberta](https://sites.ualberta.ca/~enoch/Readings/The_Art_Of_War.pdf). Page 2 describes the public-domain text and permits free distribution. See the [Wikimedia Commons edition record](https://commons.wikimedia.org/wiki/File:The_Art_of_War_(Giles,_1910).pdf). The comparison highlights the source passage and shows Zheye’s reflow of it. The [Chinese walkthrough](README.md) uses the original Chinese text.
+Sun Tzu, *The Art of War*, translated by Lionel Giles in 1910. We used the 2000 Allandale Online Publishing edition [hosted by the University of Alberta](https://sites.ualberta.ca/~enoch/Readings/The_Art_Of_War.pdf). Page 2 describes the public-domain text and permits free distribution. See the [Wikimedia Commons edition record](https://commons.wikimedia.org/wiki/File:The_Art_of_War_(Giles,_1910).pdf). The comparison highlights the source passage and shows Zheye’s reflow of it. The Traditional Chinese example uses [Wikisource contributors’ text](https://zh.wikisource.org/w/index.php?title=孫子兵法&oldid=12193261) with character conversion and reflow. Related illustrations are shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). [Revision history](https://zh.wikisource.org/w/index.php?title=孫子兵法&action=history).
 
 ## Contributing
 

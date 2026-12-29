@@ -29,8 +29,10 @@ struct Para {
   var text: String
   var heading: Bool = false
   var image: Int? = nil
+  var englishReference = false
 }
 struct Manuscript {
+  var languageHint: String? = nil
   var parts: [Para] = []
   var total = 0, scans = 0, images = 0
 }

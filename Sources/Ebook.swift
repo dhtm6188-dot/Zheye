@@ -71,8 +71,8 @@ func makeEPUB(
 ) throws {
   let sample = book.parts.prefix(60).map { $0.text }.joined().prefix(3000)
   let latin = sample.filter { $0.isASCII && $0.isLetter }.count
-  let english = latin > 30 && latin > sample.filter { !$0.isASCII && $0.isLetter }.count * 3
-  let lang = english ? "en" : "zh-Hans"
+  let english = book.languageHint != "zh-Hans" && latin > 30 && latin > sample.filter { !$0.isASCII && $0.isLetter }.count * 3
+  let lang = book.languageHint ?? (english ? "en" : (sample.contains(where: { "臺灣學國體書萬讀親點這還孫計".contains($0) }) ? "zh-Hant" : "zh-Hans"))
   let contents = english ? "Contents" : "目录"
   let mainTitle = english ? "Text" : "正文"
   let head = "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
@@ -104,6 +104,7 @@ func makeEPUB(
     .scan{margin:1em 0;page-break-inside:avoid;text-align:center}
     .scan img{max-width:100%;max-height:88vh;height:auto}
     .back a{text-decoration:underline}
+    .original{text-align:left;font-size:1em;line-height:1.55;opacity:.82;hyphens:auto}
     .opener{page-break-after:always;break-after:page}
     .opener h1{margin-top:1em}
     .opener li{margin:.64em 0}
@@ -115,6 +116,7 @@ func makeEPUB(
     var paragraphs: [String] = []
     var anchor: [Int: Int] = [:]
     var pictures: [Int: Int] = [:]
+    var englishLines = Set<Int>()
     var length = 0
     var isContents: Bool {
       ["目录", "目錄", "Contents", "TableofContents"].contains(title.filter { !$0.isWhitespace })
@@ -133,6 +135,7 @@ func makeEPUB(
     }
     let k = part.count - 1
     if let num = p.image { part[k].pictures[part[k].paragraphs.count] = num }
+    if p.englishReference { part[k].englishLines.insert(part[k].paragraphs.count) }
     part[k].paragraphs.append(p.text)
     part[k].length += p.text.utf8.count
   }
@@ -143,7 +146,7 @@ func makeEPUB(
   for k in part.indices where !part[k].isContents {
     var positions = [Int]()
     var hasExplicit = false
-    for (j, s) in part[k].paragraphs.enumerated() where s.count < 50 {
+    for (j, s) in part[k].paragraphs.enumerated() where s.count < 50 && !part[k].englishLines.contains(j) {
       let r = NSRange(s.startIndex..., in: s)
       guard let m = sectionPattern.firstMatch(in: s, range: r) else { continue }
       if m.range(at: 1).location != NSNotFound {
@@ -256,7 +259,9 @@ func makeEPUB(
           + link(indexFile, english ? "Contents" : "返回总目录") + "</p></div>"
       }
       for (j, line) in c.paragraphs.enumerated() {
-        if let num = c.pictures[j] {
+        if c.englishLines.contains(j) {
+          body += "<p class=\"original\" lang=\"en\" xml:lang=\"en\">\(xml(line))</p>"
+        } else if let num = c.pictures[j] {
           try progress(book.parts.count)
           let item = "image-\(i)-\(j)"
           let resource = item + ".jpg"
@@ -342,7 +347,7 @@ func readTXT(_ url: URL) throws -> Manuscript {
         options: [.regularExpression, .caseInsensitive]) != nil
     let preface = [
       "Preface", "Foreword", "Introduction", "Afterword", "Acknowledgments", "序", "前言", "序言", "引言",
-      "后记", "尾声", "序章", "附录", "致谢",
+      "后记", "尾声", "序章", "附录", "致谢", "後記", "尾聲", "附錄", "致謝",
     ].contains(compact)
     let toc = ["目录", "目錄", "Contents", "TableofContents"].contains(compact)
     if inTOC

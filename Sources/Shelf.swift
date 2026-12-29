@@ -94,6 +94,7 @@ private struct Volume: View {
   let send: () -> Void
   let edit: () -> Void
   let read: () -> Void
+  let reformat: () -> Void
   @State var hover = false
   var cover: some View {
     let b = item.main
@@ -162,6 +163,7 @@ private struct Volume: View {
         Button(tr("隔空投送 · ", "AirDrop · ") + b.caption, action: send)
         Button(tr("用 Apple 图书打开", "Open in Apple Books"), action: read)
         Divider()
+        Button(tr("繁简转换或英译中 · 纯文字副本", "Convert or translate a text-only copy"), action: reformat)
         Button(tr("编辑书名与封面", "Edit book"), action: edit)
         Button(tr("在访达中显示", "Show in Finder")) {
           NSWorkspace.shared.activateFileViewerSelecting([b.url])
@@ -372,7 +374,7 @@ private struct Shelf: View {
                 edit: {
                   select(b)
                   editor = b
-                }, read: { m.direct(b, air: false) })
+                }, read: { m.direct(b, air: false) }, reformat: { m.load(b.url, shelfBook: b) })
             }
             Button(action: m.pickBook) {
               VStack(spacing: 12) {
@@ -459,6 +461,11 @@ struct LibraryRoot: View {
         }
       }
       .overlay { if !m.stageTitle.isEmpty { ImportFeedback(m: m) } }
+      .background {
+        if #available(macOS 15.0, *), let job = m.translationJob {
+          TranslationWorker(m: m, job: job).id(job.id)
+        }
+      }
       .onOpenURL { u in m.openRequestedFile(u) }
       .sheet(isPresented: $m.importComplete) { ImportComplete(m) }
       .onReceive(

@@ -587,6 +587,17 @@ struct ImportComplete: View {
           ).foregroundStyle(Ink.muted)
         }.frame(width: 318)
       }
+      TextOptions(m: m) {
+        finish(0)
+        if m.isTranslation { m.setChinese(m.chineseMode) } else { m.startEnglish() }
+      }.frame(width: 466)
+      .onChange(of: m.details) { old, updated in
+        guard let updated else { return }
+        if info.title == old?.title { info.title = updated.title }
+        if info.author == old?.author { info.author = updated.author }
+        info.subtitle = updated.subtitle
+        info.cover = updated.cover
+      }
       if m.fromCloud {
         Label(
           tr(
@@ -614,16 +625,14 @@ struct ImportComplete: View {
         Button(tr("保存到书架", "Save to shelf")) { finish(1) }.controlSize(.large)
         Button(tr("保存并投送", "Save & AirDrop")) { finish(2) }.buttonStyle(InkPrimary()).controlSize(
           .large)
-      }.disabled(info.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-    }.padding(26).background(.white).tint(Ink.accent).interactiveDismissDisabled()
+      }.disabled(m.working || info.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    }.padding(26).background(.white).tint(Ink.accent).interactiveDismissDisabled().disabled(m.working)
   }
   func finish(_ action: Int) {
     info.title = info.title.trimmingCharacters(in: .whitespacesAndNewlines)
     info.author = info.author.trimmingCharacters(in: .whitespacesAndNewlines)
     if !info.title.isEmpty {
-      if info != m.details { m.result = nil }
-      m.details = info
-      m.name = info.title
+      m.acceptEdits(info)
     }
     m.importComplete = false
     if action > 0 { m.save(air: action == 2) }
