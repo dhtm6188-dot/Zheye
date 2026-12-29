@@ -5,27 +5,34 @@
 <p align="center">Reflow PDFs, simplify Traditional Chinese and translate English to Chinese offline on your Mac.</p>
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong>　｜　<a href="https://github.com/dhtm6188-dot/Zheye/releases/latest">Download for Mac</a>　｜　<a href="LICENSE">MIT</a></p>
 
-![Zheye 1.19 demo. Delete and restore one book, then two at once. Reflow a PDF, simplify Traditional Chinese, translate English offline and AirDrop the EPUB to an iPhone.](docs/images/demo-en.webp)
+![Zheye 1.19.2 HD walkthrough. Compare a PDF with its EPUB, use the compact toolbar to pick one or more books, cancel or undo removal, and send a converted book to iPhone.](docs/images/demo-en.webp)
 
 <p align="center"><a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-en.webp">Full-size animation · 2000 × 1096</a>　·　<a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-en.gif">Smaller GIF</a></p>
 
-**Zheye in 46 seconds.** The first half shows how to remove and restore one book or a group. The second follows the Chinese and English editions of *The Art of War* from PDF to an EPUB on iPhone. The shelf uses a separate demo library. The phone and system picker are illustrations, and the translation sequence is sped up.
+**Zheye in 50 seconds.** See how to select books, cancel and undo a removal. Then follow the Chinese and English editions of *The Art of War* from PDF to iPhone. The shelf uses a separate demo library. The phone and system picker are illustrations, and translation is sped up.
 
-## Shelf management in 1.19
+## The compact toolbar in 1.19.2
 
-**Edit, Delete, Open in Books and AirDrop** share a fixed toolbar above the covers. Click a cover, then **Edit** to change the title, author or artwork. If a book has several editions, choose one below its title.
+Click **Delete** above the covers. The toolbar shrinks to two actions, **Delete** and **Cancel**. The Delete button stays in the same spot and the covers stay in place.
 
-### Delete one book or several
+![The compact toolbar before selection, with one title selected and with two titles selected. The Delete button shows the count.](docs/images/toolbar-en.png)
 
-1. Click **Delete** in the toolbar. Selection starts empty. Nothing moves yet.
-2. Click one or more covers. Click again to deselect. Shift-click to select a range, or use **Select all** for the current results.
-3. Check the count and click **Delete (1)** or **Delete (2)** in the same spot. Zheye moves the checked shelf copies and their metadata to the Mac Trash **without an additional confirmation dialog**.
+1. **Enter selection mode.** The first click removes nothing. Delete stays disabled until you select a book.
+2. **Click covers.** Click again to deselect, or Shift-click to select a range. The toolbar shows cover thumbnails and titles. The count appears on the Delete button.
+3. **Check the count, then click again.** **Delete (1)** or **Delete (2)** moves the checked shelf copies and their metadata to the Mac Trash **without another confirmation dialog**.
 
-![Two books checked on the shelf. The top toolbar shows the count and Delete (2).](docs/images/delete-en.png)
+**Cancel or undo?** Before removal, click **Cancel** or press Esc to exit without changing your shelf. After removal, click **Undo** beside the shelf heading to restore the whole batch. The banner stays visible for about 12 seconds.
 
-- **Changed your mind?** Click **Undo** next to the shelf heading within about 12 seconds to restore the entire batch.
-- **Multiple editions?** Only the checked edition is removed. Turn off **Group editions** to choose individual copies. Filtering out a book drops it from the selection.
-- **Before deletion**, click **Deselect all** to start over or press Esc to exit. Source files, Apple Books and other devices keep their own copies. Delivery caches follow the usual cleanup schedule.
+<details>
+<summary>See the full shelf and how grouped editions work</summary>
+
+![The shelf with Treasure Island and The Art of War selected](docs/images/delete-en.png)
+
+- Only the checked edition of a grouped book is removed. Turn off **Group editions** to pick individual copies. A search drops hidden books from the selection.
+- Source files, Apple Books and other devices keep their own copies. Zheye does not empty the Trash. Delivery caches follow the usual cleanup schedule.
+- Exit selection mode to bring back **Edit, Delete, Open in Books and AirDrop** above the covers. Choose **Edit** to change the title, author or cover.
+
+</details>
 
 [English PDF](https://sites.ualberta.ca/~enoch/Readings/The_Art_Of_War.pdf) · [Traditional Chinese PDF](https://zh.wikisource.org/api/rest_v1/page/pdf/%E5%AD%AB%E5%AD%90%E5%85%B5%E6%B3%95) · [Update older books](#one-book-one-reading-position)
 

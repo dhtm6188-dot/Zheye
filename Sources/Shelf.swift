@@ -381,61 +381,68 @@ private struct Shelf: View {
   private var secondaryWidth: CGFloat { english ? 132 : 120 }
   private var primaryWidth: CGFloat { english ? 134 : 120 }
 
+  private var cancelWidth: CGFloat { english ? 88 : 72 }
+  private let shelfInset: CGFloat = 28
+  private let standardInset: CGFloat = 13
+  private let sectionGap: CGFloat = 14
+  private let buttonGap: CGFloat = 10
+
   func batchActions(_ list: [EditionGroup]) -> some View {
     let chosen = batch.selected(in: list)
     let count = chosen.count
-    let visible = list.map { $0.main.stamp }
-    return HStack(spacing: 14) {
-      HStack(spacing: 12) {
-        Image(systemName: count == 0 ? "circle.dashed" : "checkmark.circle.fill").font(
-          .system(size: 24)
-        )
-        .foregroundStyle(Ink.accent).frame(width: 36)
-        VStack(alignment: .leading, spacing: 4) {
-          Text(tr("已选 \(count) 本", "\(count) selected")).font(.system(size: 15, weight: .semibold))
-            .monospacedDigit()
-          Text(
-            count == 0
-              ? tr("点击封面选择要删除的书", "Click covers to select books")
-              : chosen.prefix(3).map { $0.main.info.title }.joined(separator: " · ")
-                + (count > 3 ? "…" : "")
-          )
-          .font(.caption).lineLimit(1).foregroundStyle(Ink.muted)
-        }
-      }.frame(maxWidth: .infinity, alignment: .leading)
-      HStack(spacing: 8) {
-        Button {
-          batch.selectAll(visible)
-          searching = false
-          shelfFocused = true
-        } label: {
-          Label(tr("全选", "Select all"), systemImage: "checkmark.square")
-        }.buttonStyle(ShelfActionStyle(width: toolWidth))
-          .keyboardShortcut(searching ? nil : KeyboardShortcut("a", modifiers: .command))
-          .disabled(visible.isEmpty || count == visible.count)
-        Button(role: .destructive) {
-          deleteSelected(list)
-        } label: {
-          Label(tr("删除（\(count)）", "Delete (\(count))"), systemImage: "trash")
-            .monospacedDigit().minimumScaleFactor(0.82)
-        }.buttonStyle(ShelfActionStyle(width: deleteWidth, kind: .primary))
-          .keyboardShortcut(searching ? nil : KeyboardShortcut(.delete, modifiers: .command))
-          .help(tr("将勾选的版本移到废纸篓", "Move checked editions to Trash"))
-          .disabled(count == 0)
-      }
-      Divider().frame(height: 22)
+    let titles =
+      chosen.prefix(3).map { $0.main.info.title }.joined(separator: " · ")
+      + (count > 3 ? "…" : "")
+    // Keep the Delete target aligned with its normal position, without painting the empty slots.
+    let compactInset: CGFloat = 10
+    let normalTail =
+      shelfInset + standardInset + 2 * sectionGap + 1 + secondaryWidth + buttonGap + primaryWidth
+    let trailingSpace = normalTail - buttonGap - cancelWidth - compactInset
+    return HStack(spacing: buttonGap) {
       HStack(spacing: 10) {
-        Button {
-          batch.selectAll([])
-          searching = false
-          shelfFocused = true
-        } label: {
-          Label(tr("清空选择", "Deselect all"), systemImage: "square")
-        }.buttonStyle(ShelfActionStyle(width: secondaryWidth)).disabled(count == 0)
-        Button(tr("取消", "Cancel")) { batch = ShelfSelection() }
-          .buttonStyle(ShelfActionStyle(width: primaryWidth)).keyboardShortcut(.cancelAction)
+        if chosen.isEmpty {
+          Image(systemName: "hand.tap").font(.system(size: 17, weight: .medium))
+            .foregroundStyle(Ink.accent)
+          Text(tr("点封面选择要删除的书", "Select books to remove"))
+            .font(.system(size: 14, weight: .medium))
+        } else {
+          HStack(spacing: -10) {
+            ForEach(chosen.prefix(3)) { item in
+              Jacket(info: item.main.info, width: 21)
+                .overlay(RoundedRectangle(cornerRadius: 2).stroke(.white, lineWidth: 1))
+                .accessibilityHidden(true)
+            }
+          }
+          Text(titles).font(.system(size: 14, weight: .medium)).lineLimit(1)
+            .truncationMode(.tail).help(titles)
+        }
       }
-    }.disabled(!m.canChangeShelf)
+      .foregroundStyle(Ink.word)
+      .frame(width: english ? 218 : 206, alignment: .leading)
+      Divider().frame(height: 22).padding(.horizontal, 2)
+      Button(role: .destructive) {
+        deleteSelected(list)
+      } label: {
+        Label(
+          count == 0 ? tr("删除", "Delete") : tr("删除（\(count)）", "Delete (\(count))"),
+          systemImage: "trash"
+        )
+        .monospacedDigit().minimumScaleFactor(0.82)
+      }.buttonStyle(ShelfActionStyle(width: deleteWidth, kind: count == 0 ? .neutral : .primary))
+        .keyboardShortcut(searching ? nil : KeyboardShortcut(.delete, modifiers: .command))
+        .help(tr("将勾选的版本移到废纸篓", "Move checked editions to Trash"))
+        .disabled(count == 0)
+      Button(tr("取消", "Cancel")) { batch = ShelfSelection() }
+        .buttonStyle(ShelfActionStyle(width: cancelWidth)).keyboardShortcut(.cancelAction)
+    }
+    .disabled(!m.canChangeShelf)
+    .padding(.leading, 18).padding(.trailing, compactInset).frame(height: 56)
+    .background(.white, in: RoundedRectangle(cornerRadius: 14))
+    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.black.opacity(0.09)))
+    .shadow(color: .black.opacity(0.065), radius: 8, y: 3)
+    .padding(.trailing, trailingSpace)
+    .frame(maxWidth: .infinity, minHeight: 68, alignment: .trailing)
+    .padding(.bottom, 4)
   }
   func label(_ book: LibraryBook, _ list: [LibraryBook]) -> String {
     if list.filter({ $0.caption == book.caption }).count == 1 { return book.caption }
@@ -445,7 +452,7 @@ private struct Shelf: View {
   }
   func actions(_ item: EditionGroup) -> some View {
     let b = item.main
-    return HStack(spacing: 14) {
+    return HStack(spacing: sectionGap) {
       HStack(spacing: 12) {
         Jacket(info: b.info, width: 30)
         VStack(alignment: .leading, spacing: 4) {
@@ -484,8 +491,8 @@ private struct Shelf: View {
           .keyboardShortcut(searching ? nil : KeyboardShortcut(.delete, modifiers: .command))
           .help(tr("先勾选书籍，再点删除移到废纸篓", "Select books, then click Delete to move them to Trash"))
       }.disabled(!m.canChangeShelf || editor != nil)
-      Divider().frame(height: 22)
-      HStack(spacing: 10) {
+      Divider().frame(width: 1, height: 22)
+      HStack(spacing: buttonGap) {
         Button {
           m.direct(b, air: false)
         } label: {
@@ -578,24 +585,14 @@ private struct Shelf: View {
       bar
       Divider()
       heading(list)
-      if batch.active || selected != nil {
-        Group {
-          if batch.active {
-            batchActions(list)
-          } else if let selected {
-            actions(selected)
-          }
-        }
-        .padding(.horizontal, 13).frame(height: 68)
-        .background(
-          batch.active ? Ink.wash : Color(.sRGB, white: 0.98, opacity: 1),
-          in: RoundedRectangle(cornerRadius: 12)
-        )
-        .overlay(
-          RoundedRectangle(cornerRadius: 12).strokeBorder(
-            batch.active ? Ink.accent.opacity(0.16) : .black.opacity(0.065))
-        )
-        .padding(.horizontal, 28).padding(.bottom, 4)
+      if batch.active {
+        batchActions(list)
+      } else if let selected {
+        actions(selected)
+          .padding(.horizontal, standardInset).frame(height: 68)
+          .background(Color(.sRGB, white: 0.98, opacity: 1), in: RoundedRectangle(cornerRadius: 12))
+          .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.black.opacity(0.065)))
+          .padding(.horizontal, shelfInset).padding(.bottom, 4)
       }
       grid(list, selected)
         .focusable(selected != nil)
