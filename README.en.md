@@ -5,7 +5,9 @@
 <p align="center">Reflow PDFs, simplify Traditional Chinese and translate English to Chinese offline on your Mac.</p>
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong>　｜　<a href="https://github.com/dhtm6188-dot/Zheye/releases/latest">Download for Mac</a>　｜　<a href="LICENSE">MIT</a></p>
 
-![32-second Zheye 1.17 demo showing PDF reflow, Traditional to Simplified Chinese conversion, offline English translation, Chinese-only and bilingual layouts, and AirDrop to iPhone.](docs/images/demo-en.gif)
+![32-second Zheye 1.17 demo showing PDF reflow, Traditional to Simplified Chinese conversion, offline English translation, Chinese-only and bilingual layouts, and AirDrop to iPhone.](docs/images/demo-en.webp)
+
+<p align="center"><a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-en.webp">View full size · 2000 × 1096</a>　·　<a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-en.gif">Smaller GIF · 1.5 MB</a></p>
 
 **One book, two sources.** The demo opens Lionel Giles’s English edition of *The Art of War*, switches to the original Chinese to show character conversion, then translates the English PDF on a Mac. The pages use actual EPUB output. The phone and system picker are illustrations, and the translation sequence is sped up.
 

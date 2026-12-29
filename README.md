@@ -5,7 +5,9 @@
 <p align="center">在 Mac 上重排 PDF、繁体转简体、离线英译中，生成适合 iPhone 阅读的 EPUB。</p>
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a>　｜　<a href="https://github.com/dhtm6188-dot/Zheye/releases/latest">下载 Mac 版</a>　｜　<a href="LICENSE">MIT</a></p>
 
-![折页 1.17 的 32 秒演示。将繁体《孫子兵法》转为简体，把英译本离线译成中文，选择纯中文或中英对照，再隔空投送到 iPhone。](docs/images/demo-zh.gif)
+![折页 1.17 的 32 秒演示。将繁体《孫子兵法》转为简体，把英译本离线译成中文，选择纯中文或中英对照，再隔空投送到 iPhone。](docs/images/demo-zh.webp)
+
+<p align="center"><a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-zh.webp">查看原尺寸动图 · 2000 × 1096</a>　·　<a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-zh.gif">小体积 GIF · 1.5 MB</a></p>
 
 **同一本书，两种来源。** 动图先把《孫子兵法》的繁体原文排成简体 EPUB，再用 Lionel Giles 的英文译本演示离线翻译。两次转换都在 Mac 上完成。手机和系统投送界面为示意，书页使用实际导出的正文和样式，翻译等待时间已缩短。
 
