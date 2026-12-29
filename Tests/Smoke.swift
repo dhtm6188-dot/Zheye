@@ -19,6 +19,11 @@ import PDFKit
     precondition(readingGroups(text, false) == [text])
     let quoted = "“" + text + "”"
     precondition(readingGroups(quoted, true) == [quoted])
+    let controls = #"<div class="zy-controls" role="group"><button>Paper</button></div>"#
+    let old = #"<script type="text/javascript" src="paper.js"></script>"#
+      + "<h1>A</h1>" + controls + "<h2>B</h2>" + controls + "<p>Text</p>"
+    let clean = try LegacyPalette.clean(Data(old.utf8), file: "OPS/c1.xhtml")
+    precondition(String(decoding: clean, as: UTF8.self) == "<h1>A</h1><h2>B</h2><p>Text</p>")
     for (name, source) in [
       ("zh", "第一章 渡口\n（1）小路\n" + text + "\n（2）远山\n天晴了。\n第二章 信\n薄薄的一张纸。"),
       (
@@ -36,25 +41,31 @@ import PDFKit
       let info = try bookInfo(url)
       precondition(info.title == "A & B")
       guard let opf = result.read("OPS/package.opf"), let package = BookXML(opf),
-        let nav = result.read("OPS/nav.xhtml"), let js = result.read("OPS/paper.js"),
+        let nav = result.read("OPS/nav.xhtml"), let css = result.read("OPS/style.css"),
         let chapter = result.read("OPS/c1.xhtml")
       else { throw Failure("Missing EPUB resource") }
       let page = String(decoding: chapter, as: UTF8.self)
       let lang = name == "zh" ? "zh-Hans" : "en"
       precondition(page.contains("xml:lang=\"\(lang)\""))
-      precondition(page.contains(name == "zh" ? "护眼" : "Sage"))
-      precondition(!js.isEmpty && package.spine.count == 3)
+      precondition(package.spine.count == 3 && result.entries["OPS/paper.js"] == nil)
+      let style = String(decoding: css, as: UTF8.self)
+      precondition(!style.contains("background") && !style.contains("zy-controls"))
+      precondition(!String(decoding: opf, as: UTF8.self).contains("scripted"))
       if name == "zh" {
         precondition(String(decoding: nav, as: UTF8.self).contains("c1.xhtml#s2"))
       }
       for key in result.entries.keys
       where ["xml", "opf", "ncx", "xhtml"].contains((key as NSString).pathExtension) {
         guard let bytes = result.read(key) else { throw Failure("Unreadable entry: " + key) }
+        if key.hasSuffix(".xhtml") {
+          let markup = String(decoding: bytes, as: UTF8.self)
+          precondition(!markup.contains("<button") && !markup.contains("<script"))
+        }
         let parser = XMLParser(data: bytes)
         parser.shouldResolveExternalEntities = false
         precondition(parser.parse(), "Invalid XML in " + key)
       }
-      print("\(lang): title, navigation, interactive controls and XML passed")
+      print("\(lang): title, navigation, native themes and XML passed")
     }
   }
 }

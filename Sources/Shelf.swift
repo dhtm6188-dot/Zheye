@@ -50,7 +50,7 @@ private struct CardEditor: View {
           field(tr("作者", "Author"), $info.author, tr("可选", "Optional"))
           field(tr("副标题", "Subtitle"), $info.subtitle, tr("可选", "Optional"))
           if book.generated {
-            Text(tr("书内配色　舒读 / 护眼 / 夜读", "Palettes · Paper / Sage / Night")).font(.caption)
+            Text(tr("舒读版 · 明暗跟随阅读器", "Paper · Follows reader appearance")).font(.caption)
               .foregroundStyle(Ink.muted)
           } else {
             field(tr("版本", "Edition"), $info.edition, tr("例如，修订版", "e.g. Revised"))
@@ -304,7 +304,7 @@ private struct Shelf: View {
           ForEach(item.items) { version in Text(label(version, item.items)).tag(version.id) }
         }.labelsHidden().frame(width: 120).help(
           tr(
-            "选择要投送的书籍文件。三色版可直接在书内换色。", "Choose an edition to send. Switch palettes inside the book."
+            "选择要投送的书籍文件。", "Choose an edition to send."
           ))
       }
       Button {

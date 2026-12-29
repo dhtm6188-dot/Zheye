@@ -65,102 +65,6 @@ func xml(_ s: String) -> String {
   .replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
   .replacingOccurrences(of: ">", with: "&gt;")
 }
-// The reader handles pagination, bookmarks and reading position. Only a color key is stored.
-// In non-scripted EPUB readers the controls stay hidden and native themes remain available.
-let paperControls = #"""
-  <div class="zy-controls" role="group" aria-label="阅读配色">
-  <button type="button" data-paper="paper" aria-pressed="true" title="舒读，跟随图书外观"><span aria-hidden="true"></span>舒读</button>
-  <button type="button" data-paper="tea" aria-pressed="false"><span aria-hidden="true"></span>护眼</button>
-  <button type="button" data-paper="night" aria-pressed="false"><span aria-hidden="true"></span>夜读</button>
-  </div>
-  """#
-let paperStyles = #"""
-  .zy-controls {display:none; text-align:center; margin:.45em 0 1.2em; line-height:1.4; break-inside:avoid; page-break-inside:avoid; break-after:avoid; page-break-after:avoid; font-family:"PingFang SC",sans-serif}
-  html.zy-ready .zy-controls {display:block}
-  .zy-controls button {font:inherit; font-size:.84em; border:1px solid transparent; color:inherit; background:transparent; border-radius:1.4em; padding:.55em .64em; margin:.15em .08em; min-height:2.7em; -webkit-appearance:none; appearance:none; cursor:pointer; touch-action:manipulation; -webkit-user-select:none; user-select:none}
-  .zy-controls button[aria-pressed="true"] {border-color:currentColor}
-  .zy-controls span {display:inline-block; width:.75em; height:.75em; border-radius:50%; vertical-align:baseline; margin-right:.36em; box-shadow:inset 0 0 0 1px rgba(128,128,128,.52); background-color:#f7efe3}
-  .zy-controls button[data-paper="tea"] span {background-color:#acd5b1}
-  .zy-controls button[data-paper="night"] span {background-color:#33363b}
-  html[data-zy="tea"] {--zy-bg:#DDEFDB;--zy-text:#22372C}
-  html[data-zy="night"] {--zy-bg:#1A1C1D;--zy-text:#DAD6D3}
-  html[data-zy="tea"],html[data-zy="night"],html[data-zy] body,html[data-zy] body>section,html[data-zy] .opener {background-color:var(--zy-bg) !important}
-  html[data-zy],html[data-zy] body,html[data-zy] body * {color:var(--zy-text) !important; -webkit-text-fill-color:var(--zy-text) !important}
-  @media (prefers-color-scheme:dark) {
-      html[data-zy="tea"] {--zy-bg:#192620;--zy-text:#D8E7DB}
-  }
-  """#
-func paperScript(_ uid: String) -> String {
-  let bookKey = uid.filter { $0.isHexDigit }
-  return #"""
-    (function(){
-      'use strict';
-      var key="zheye.palette.\#(bookKey)",root=document.documentElement,choice="paper";
-      function valid(x){return x==="tea"||x==="night"||x==="paper";}
-      function restore(){
-        try {var v=window.localStorage.getItem(key);if(valid(v)) choice=v;}catch(e){}
-        paint();
-      }
-      function paint(){
-        if(choice==="paper")root.removeAttribute("data-zy");else root.setAttribute("data-zy",choice);
-        var bars=document.querySelectorAll(".zy-controls button");
-        for(var i=0;i<bars.length;i++){
-          var button=bars[i];
-          button.setAttribute("aria-pressed",button.getAttribute("data-paper")===choice?"true":"false");
-        }
-      }
-      function set(button){
-        var value=button.getAttribute("data-paper");
-        if(!valid(value))return;
-        choice=value;
-        try{window.localStorage.setItem(key,value);}catch(e){}
-        paint();
-      }
-      function bind(){
-        var buttons=document.querySelectorAll(".zy-controls button");
-        for(var i=0;i<buttons.length;i++){
-          (function(btn){
-            var pos=null;
-            btn.addEventListener("touchstart",function(e){
-              pos=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;
-            },{passive:true});
-            btn.addEventListener("touchcancel",function(){pos=null;});
-            btn.addEventListener("touchend",function(e){
-              var t=e.changedTouches[0],p=pos;pos=null;
-              if(!p||!t||Math.abs(t.clientX-p[0])>10||Math.abs(t.clientY-p[1])>10)return;
-              e.preventDefault();e.stopPropagation();set(btn);
-            },{passive:false});
-            btn.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();set(btn);});
-          })(buttons[i]);
-        }
-        restore();
-        root.classList.add("zy-ready");
-      }
-      if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);else bind();
-      window.addEventListener("storage",function(e){if(e.key===key&&valid(e.newValue)){choice=e.newValue;paint();}});
-      window.addEventListener("pageshow",restore);
-      window.addEventListener("focus",restore);
-      document.addEventListener("visibilitychange",function(){if(!document.hidden)restore();});
-    })();
-    """#
-}
-func interactiveChapter(_ xhtml: String, english: Bool) -> String {
-  let controls =
-    english
-    ? paperControls
-      .replacingOccurrences(of: "阅读配色", with: "Reading palette")
-      .replacingOccurrences(of: "舒读，跟随图书外观", with: "Follow the reader theme")
-      .replacingOccurrences(of: "舒读", with: "Paper")
-      .replacingOccurrences(of: "护眼", with: "Sage")
-      .replacingOccurrences(of: "夜读", with: "Night") : paperControls
-  let script = #"<script type="text/javascript" src="paper.js"></script>"#
-  return xhtml.replacingOccurrences(of: "</head>", with: script + "</head>")
-    .replacingOccurrences(of: "</h1>", with: "</h1>" + controls)
-    .replacingOccurrences(of: "</h2>", with: "</h2>" + controls)
-    .replacingOccurrences(
-      of: "<p class=\"back\"><a href=\"#top\"",
-      with: controls + "<p class=\"back\"><a href=\"#top\"")
-}
 func makeEPUB(
   _ book: Manuscript, title: String, look: Look, to file: URL, source: PDFDocument? = nil,
   progress: (Int) throws -> Void
@@ -184,7 +88,7 @@ func makeEPUB(
       + "<container version=\"1.0\" xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\"><rootfiles><rootfile full-path=\"OPS/package.opf\" media-type=\"application/oebps-package+xml\"/></rootfiles></container>"
   )
   let font = look.serif ? "'Songti SC', serif" : "'PingFang SC', sans-serif"
-  // Navigation and chapter structure are independent of the selected palette.
+  // Leave foreground and background colors to the reading app.
   let css = """
     body{font-family:\(font);line-height:\(look.pitch);margin:0 \(max(0,(look.margin-28)/3.93))%;line-break:strict}
     p{font-family:\(font);font-weight:400;font-size:\(look.size/16.0)em;line-height:\(look.pitch);letter-spacing:.018em;text-indent:0;margin:0 0 .95em;text-align:justify;orphans:2;widows:2}
@@ -204,9 +108,8 @@ func makeEPUB(
     .opener h1{margin-top:1em}
     .opener li{margin:.64em 0}
     """
-  try z.add("OPS/style.css", css + "\n" + paperStyles)
+  try z.add("OPS/style.css", css)
   let uid = UUID().uuidString
-  try z.add("OPS/paper.js", paperScript(uid))
   struct Chapter {
     var title: String
     var paragraphs: [String] = []
@@ -394,11 +297,9 @@ func makeEPUB(
       c.isContents ? "frontmatter" : (i < bodyStart ? "frontmatter" : "bodymatter chapter")
     try z.add(
       "OPS/" + name,
-      interactiveChapter(
-        doc(caption, "<section epub:type=\"\(semantics)\">" + body + "</section>"), english: english
-      ))
+      doc(caption, "<section epub:type=\"\(semantics)\">" + body + "</section>"))
     items +=
-      "<item id=\"\(id)\" href=\"\(name)\" media-type=\"application/xhtml+xml\" properties=\"scripted\"/>"
+      "<item id=\"\(id)\" href=\"\(name)\" media-type=\"application/xhtml+xml\"/>"
     spine += "<itemref idref=\"\(id)\"/>"
   }
   if printed == nil { spine = "<itemref idref=\"nav\"/>" + spine }
@@ -416,7 +317,7 @@ func makeEPUB(
     """
   try z.add("OPS/toc.ncx", head + legacy)
   let opf = """
-    <package prefix="ibooks: http://vocabulary.itunes.apple.com/rdf/ibooks/vocabulary-extensions-1.0/" xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="\(lang)"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">urn:uuid:\(uid)</dc:identifier><dc:title>\(xml(title))</dc:title><dc:language>\(lang)</dc:language><meta property="dcterms:modified">\(time)</meta><meta property="ibooks:specified-fonts">true</meta></metadata><manifest><item id="palette" href="paper.js" media-type="application/javascript"/><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/><item id="nav" href="nav.xhtml" properties="nav" media-type="application/xhtml+xml"/><item id="css" href="style.css" media-type="text/css"/>\(items)</manifest><spine toc="ncx">\(spine)</spine></package>
+    <package prefix="ibooks: http://vocabulary.itunes.apple.com/rdf/ibooks/vocabulary-extensions-1.0/" xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="\(lang)"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">urn:uuid:\(uid)</dc:identifier><dc:title>\(xml(title))</dc:title><dc:language>\(lang)</dc:language><meta property="dcterms:modified">\(time)</meta><meta property="ibooks:specified-fonts">true</meta></metadata><manifest><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/><item id="nav" href="nav.xhtml" properties="nav" media-type="application/xhtml+xml"/><item id="css" href="style.css" media-type="text/css"/>\(items)</manifest><spine toc="ncx">\(spine)</spine></package>
     """
   try z.add("OPS/package.opf", head + opf)
   try z.close().write(to: file, options: .withoutOverwriting)

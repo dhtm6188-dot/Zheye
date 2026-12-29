@@ -2,49 +2,18 @@ import AppKit
 import CoreText
 import PDFKit
 
-enum PageTheme: String, CaseIterable {
-  case paper = "舒读"
-  case tea = "护眼"
-  case night = "夜读"
-  var label: String {
-    switch self {
-    case .paper: return tr(rawValue, "Paper")
-    case .tea: return tr(rawValue, "Sage")
-    case .night: return tr(rawValue, "Night")
-    }
-  }
-  var tip: String {
-    switch self {
-    case .paper:
-      return tr("本机预览 · 舒读跟随 Apple 图书的明暗设置。", "Paper follows the appearance in Apple Books.")
-    case .tea: return tr("本机预览 · 书内点「护眼」使用淡绿纸色。", "Tap Sage in the book for a soft green tint.")
-    case .night:
-      return tr("本机预览 · 在书内或图书的主题菜单切换夜读。", "Choose Night in the book or use reader themes.")
-    }
-  }
-}
 struct Look: Equatable {
   var size = 19.0
   var pitch = 1.7
   var easy = true
   var margin = 28.0
-  var theme: PageTheme = .paper
-  var night: Bool { theme == .night }
   var serif = false
   var font: CTFont {
     CTFontCreateWithName(
       (serif ? "STSongti-SC-Regular" : "PingFangSC-Regular") as CFString, size, nil)
   }
-  var ink: CGColor {
-    theme == .tea
-      ? CGColor(srgbRed: 34 / 255, green: 55 / 255, blue: 44 / 255, alpha: 1)
-      : gray(night ? 0.84 : 0.065)
-  }
-  var hint: CGColor {
-    theme == .tea
-      ? CGColor(srgbRed: 77 / 255, green: 101 / 255, blue: 84 / 255, alpha: 1)
-      : gray(night ? 0.60 : 0.56)
-  }
+  var ink: CGColor { gray(0.065) }
+  var hint: CGColor { gray(0.56) }
   func gray(_ g: Double) -> CGColor {
     CGColor(srgbRed: g + 0.014, green: g, blue: g - 0.01, alpha: 1)
   }
@@ -176,15 +145,7 @@ private let paperGrain: CGImage = {
 func draw(_ leaf: Leaf, index: Int, total: Int, in ctx: CGContext, opt: Look, source: PDFDocument?)
   throws
 {
-  if opt.night {
-    ctx.setFillColor(CGColor(srgbRed: 0.103, green: 0.111, blue: 0.115, alpha: 1))
-    ctx.fill(phone)
-  } else if opt.theme == .tea {
-    ctx.setFillColor(CGColor(srgbRed: 221 / 255, green: 239 / 255, blue: 219 / 255, alpha: 1))
-    ctx.fill(phone)
-  } else {
-    ctx.draw(paperGrain, in: phone)
-  }
+  ctx.draw(paperGrain, in: phone)
   ctx.textMatrix = .identity
   func line(_ s: String, _ f: CTFont, _ color: CGColor, _ y: Double, right: Bool = false) {
     var l = CTLineCreateWithAttributedString(styled(s, f, color))

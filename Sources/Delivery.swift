@@ -143,13 +143,45 @@ private func updatePackage(
   doc.characterEncoding = "UTF-8"
   return (doc.xmlData(options: [.nodeCompactEmptyElement]), is3)
 }
+// Only remove markup from the old Zheye template. Imported EPUBs keep their own scripts.
+enum LegacyPalette {
+  static let script = "OPS/paper.js"
+  static let item = #"<item id="palette" href="paper.js" media-type="application/javascript"/>"#
+  static func matches(_ archive: Archive, opf: Data) -> Bool {
+    guard let js = archive.read(script, limit: 65536) else { return false }
+    return String(decoding: js, as: UTF8.self).contains("zheye.palette.")
+      && String(decoding: opf, as: UTF8.self).contains(item)
+  }
+
+  static func clean(_ data: Data, file: String) throws -> Data {
+    guard ["OPS/package.opf", "OPS/style.css"].contains(file) ||
+      file.range(of: #"^OPS/c[0-9]+\.xhtml$"#, options: .regularExpression) != nil
+    else { return data }
+    let error = Failure(tr("无法识别旧版排版，原书未改动。", "Unknown legacy layout. Original unchanged."))
+    guard var text = String(data: data, encoding: .utf8) else { throw error }
+    switch file {
+    case "OPS/package.opf":
+      text = text.replacingOccurrences(of: item, with: "")
+        .replacingOccurrences(of: #" properties="scripted""#, with: "")
+    case "OPS/style.css":
+      guard let start = text.range(of: "\n.zy-controls {") else { throw error }
+      text.removeSubrange(start.lowerBound...)
+    default:
+      text = text.replacingOccurrences(of: #"<script type="text/javascript" src="paper.js"></script>"#, with: "")
+        .replacingOccurrences(of: #"(?s)<div class="zy-controls"[^>]*>.*?</div>"#, with: "", options: .regularExpression)
+      guard !text.contains(#"class="zy-controls""#), !text.contains(#"src="paper.js""#) else { throw error }
+    }
+    return Data(text.utf8)
+  }
+}
+
 func makeDelivery(_ b: LibraryBook, jpeg: Data) throws -> URL {
   guard b.url.pathExtension.lowercased() == "epub", bookStamp(b.url) == b.stamp else {
     throw Failure(tr("文件有变动，请刷新书架。", "The file has changed. Refresh your shelf."))
   }
   let fs = FileManager.default
   var hash = SHA256()
-  for v in ["cover-v2", b.stamp, b.info.title, b.info.author, b.info.edition, "unified-1"] {
+  for v in ["cover-v2", b.stamp, b.info.title, b.info.author, b.info.edition, b.generated ? "paper-1" : "unified-1"] {
     hash.update(data: Data(v.utf8))
     hash.update(data: Data([0]))
   }
@@ -189,7 +221,10 @@ func makeDelivery(_ b: LibraryBook, jpeg: Data) throws -> URL {
   let coverID = "zheye-" + key.prefix(12)
   let image = coverID + ".jpg"
   let coverPath = member(path, image)
-  let (opf, _) = try updatePackage(raw, b.info, image, coverID, b.generated ? "" : key)
+  let legacy = b.generated && path == "OPS/package.opf" && LegacyPalette.matches(z, opf: raw)
+  let metadata = legacy ? try LegacyPalette.clean(raw, file: path) : raw
+  // Give the cleaned edition its own ID so that Books can keep the annotated original.
+  let (opf, _) = try updatePackage(metadata, b.info, image, coverID, b.generated && !legacy ? "" : key)
   let parsed = BookXML(opf)
   guard parsed?.title == b.info.title, parsed?.author == b.info.author,
     parsed?.spine == original.spine
@@ -210,6 +245,7 @@ func makeDelivery(_ b: LibraryBook, jpeg: Data) throws -> URL {
   where file != "mimetype" && !file.hasSuffix("/") && file != coverPath {
     guard !file.hasPrefix("/"), !file.split(separator: "/").contains(".."), !file.contains("\\")
     else { throw Failure(tr("EPUB 内部路径异常，未投送。", "Invalid EPUB path. Nothing was sent.")) }
+    if legacy && file == LegacyPalette.script { continue }
     if file == path {
       try zip.add(file, opf)
       continue
@@ -234,7 +270,7 @@ func makeDelivery(_ b: LibraryBook, jpeg: Data) throws -> URL {
       }
       try zip.add(file, d.xmlData(options: .nodeCompactEmptyElement))
     } else {
-      try zip.add(file, content)
+      try zip.add(file, legacy ? LegacyPalette.clean(content, file: file) : content)
     }
   }
   try zip.add(coverPath, jpeg)
@@ -568,8 +604,8 @@ struct ImportComplete: View {
       }
       Text(
         tr(
-          "舒读、护眼和夜读合为一本，含章节目录。投送包含书名、作者和封面。",
-          "One EPUB with three palettes. AirDrop includes the title, author and cover.")
+          "默认生成带章节目录的舒读版。投送包含书名、作者和封面。",
+          "Paper EPUB with chapter navigation. AirDrop includes the title, author and cover.")
       ).font(.caption).foregroundStyle(Ink.muted)
       Divider()
       HStack {

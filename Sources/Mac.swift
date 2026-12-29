@@ -280,7 +280,7 @@ final class Model: ObservableObject, @unchecked Sendable {
     queue.async {
       do {
         let dir = try localFolder()
-        let label = "三色版-" + UUID().uuidString.prefix(8)
+        let label = "舒读版-" + UUID().uuidString.prefix(8)
         let tmp = dir.appendingPathComponent("." + label + ".part")
         defer { try? FileManager.default.removeItem(at: tmp) }
         let out = dir.appendingPathComponent(label + ".epub")
@@ -314,7 +314,7 @@ final class Model: ObservableObject, @unchecked Sendable {
           self.stageTitle = ""
           self.working = false
           self.message = tr(
-            "三色合一 EPUB 已保存 · 可在同一本书里切换", "EPUB saved. Switch palettes inside the book.")
+            "舒读版 EPUB 已保存", "Paper EPUB saved.")
           self.result = out
           self.goHome()
           if air {
@@ -400,7 +400,7 @@ struct Studio: View {
           VStack(alignment: .leading, spacing: 4) {
             Text(tr("Apple 图书 · EPUB", "Apple Books · EPUB")).font(
               .system(size: 14, weight: .semibold))
-            Text(tr("一本书，三种配色。目录、正文与进度共用。", "Three palettes in one book, one reading position."))
+            Text(tr("舒读版 · 在 Apple 图书中切换明暗。", "Paper · Use Apple Books for light and dark modes."))
               .font(.caption).foregroundStyle(Ink.muted)
           }
           Spacer()
@@ -422,10 +422,6 @@ struct Studio: View {
               Text(tr("苹方", "PingFang")).tag(false)
               Text(tr("宋体", "Songti")).tag(true)
             }.labelsHidden().pickerStyle(.segmented)
-            Picker(tr("配色预览", "Preview"), selection: $m.look.theme) {
-              ForEach(PageTheme.allCases, id: \.self) { theme in Text(theme.label).tag(theme) }
-            }.labelsHidden().pickerStyle(.segmented).frame(width: Language.english ? 208 : 188)
-              .help(tr("只切换预览，导出始终是同一本书。", "Preview only. All palettes are in the same EPUB."))
           }
           adjust(tr("字号", "Size"), $m.look.size, 16...26, 1, "%.0f")
           adjust(tr("行距", "Spacing"), $m.look.pitch, 1.4...2.2, 0.1, "%.1f")
@@ -441,7 +437,7 @@ struct Studio: View {
             }
             ProgressView(value: m.value)
           } else {
-            Text(m.message.isEmpty ? m.look.theme.tip : m.message).foregroundStyle(Ink.muted).font(
+            Text(m.message.isEmpty ? tr("手机预览仅供参考，实际分页以阅读器为准。", "Page breaks may vary in your reader.") : m.message).foregroundStyle(Ink.muted).font(
               .system(size: 12)
             ).lineLimit(2)
           }
@@ -449,7 +445,7 @@ struct Studio: View {
             Label(
               m.ready
                 ? (m.result == nil
-                  ? tr("生成三色 EPUB 并投送", "Build EPUB & AirDrop") : tr("再次隔空投送", "AirDrop again"))
+                  ? tr("生成 EPUB 并投送", "Build EPUB & AirDrop") : tr("再次隔空投送", "AirDrop again"))
                 : tr("选择本地书籍", "Choose a book"), systemImage: m.ready ? "airplayaudio" : "folder"
             )
             .font(.system(size: 15, weight: .medium)).foregroundStyle(.white).frame(
@@ -510,17 +506,7 @@ struct Studio: View {
       }.padding(.vertical, 24).frame(minWidth: 368, maxWidth: .infinity, maxHeight: .infinity)
         .background(Ink.stage)
     }.frame(minWidth: 754, minHeight: 670).preferredColorScheme(.light).tint(Ink.accent)
-      .onChange(of: m.look) { old, new in
-        var before = old
-        before.theme = new.theme
-        if before == new && !m.working && m.currentLook == old {
-          m.currentLook = new
-          m.display(m.page)
-        } else {
-          m.reflow()
-        }
-      }
-
+      .onChange(of: m.look) { _, _ in m.reflow() }
   }
   func adjust(
     _ label: String, _ value: Binding<Double>, _ bounds: ClosedRange<Double>, _ step: Double,

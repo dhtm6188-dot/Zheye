@@ -259,7 +259,7 @@ struct LibraryBook: Identifiable {
   var info: BookInfo
   var id: String { url.lastPathComponent }
   var generated: Bool {
-    url.lastPathComponent.range(of: "^三色版-[0-9a-fA-F]{8,12}[.]epub$", options: .regularExpression)
+    url.lastPathComponent.range(of: "^(?:舒读版|三色版)-[0-9a-fA-F]{8,12}[.]epub$", options: .regularExpression)
       != nil
   }
   var key: String {
@@ -267,7 +267,7 @@ struct LibraryBook: Identifiable {
       + info.author.lowercased().filter { !$0.isWhitespace }
   }
   var caption: String {
-    generated ? tr("三色合一", "3 palettes") : (info.edition.isEmpty ? "EPUB" : info.edition)
+    generated ? tr("舒读版", "Paper") : (info.edition.isEmpty ? "EPUB" : info.edition)
   }
 }
 func bookStamp(_ url: URL) -> String {
