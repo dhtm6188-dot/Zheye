@@ -345,12 +345,13 @@ final class TransferFeedback: NSObject, NSSharingServiceDelegate {
   }
 }
 extension Model {
-  func report(_ text: String) {
+  func report(_ text: String, undo: ShelfTrash? = nil) {
+    trashUndo = undo
     let id = UUID()
     toastID = id
     toast = text
-    DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
-      if self.toastID == id { self.toast = "" }
+    DispatchQueue.main.asyncAfter(deadline: .now() + (undo == nil ? 5 : 12)) {
+      if self.toastID == id { self.toast = ""; self.trashUndo = nil }
     }
   }
   func busyAlert() {

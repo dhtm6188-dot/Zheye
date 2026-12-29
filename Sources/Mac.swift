@@ -61,6 +61,7 @@ final class Model: ObservableObject, @unchecked Sendable {
   @Published var fromCloud = false
   @Published var complexFile = false
   @Published var toast = ""
+  @Published var trashUndo: ShelfTrash?
   @Published var sending = false
   var pendingDrop: UUID?
   var toastID = UUID()

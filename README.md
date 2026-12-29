@@ -5,15 +5,31 @@
 <p align="center">在 Mac 上重排 PDF、繁体转简体、离线英译中，生成适合 iPhone 阅读的 EPUB。</p>
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a>　｜　<a href="https://github.com/dhtm6188-dot/Zheye/releases/latest">下载 Mac 版</a>　｜　<a href="LICENSE">MIT</a></p>
 
-![折页 1.17 的 32 秒演示。将繁体《孫子兵法》转为简体，把英译本离线译成中文，选择纯中文或中英对照，再隔空投送到 iPhone。](docs/images/demo-zh.webp)
+![折页 1.19 高清演示。先删除一本书并撤销，再勾选两本一起删除并恢复。随后演示本机重排、繁简转换、离线英译中和隔空投送。](docs/images/demo-zh.webp)
 
-<p align="center"><a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-zh.webp">查看原尺寸动图 · 2000 × 1096</a>　·　<a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-zh.gif">小体积 GIF · 1.5 MB</a></p>
+<p align="center"><a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-zh.webp">高清动图 · 2000 × 1096</a>　·　<a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-zh.gif">轻量 GIF</a></p>
 
-**同一本书，两种来源。** 动图先把《孫子兵法》的繁体原文排成简体 EPUB，再用 Lionel Giles 的英文译本演示离线翻译。两次转换都在 Mac 上完成。手机和系统投送界面为示意，书页使用实际导出的正文和样式，翻译等待时间已缩短。
+**46 秒看完折页。** 前半段演示单本删除、多选删除和撤销，后半段用《孫子兵法》和英文版 *The Art of War* 演示如何把 PDF 排成适合手机阅读的 EPUB。书架操作在独立演示书库中完成，手机和系统投送面板为示意，翻译过程已加速。
+
+## 1.19 书架管理
+
+**编辑、删除、用图书打开、隔空投送** 都在封面上方的固定工具栏里。点封面选书，再点 **编辑** 就能改书名、作者或封面。选中多版本书籍后，可在书名下方切换版本。
+
+### 删除一本或多本书
+
+1. 点顶部的 **删除**。此时已选数量为 0，书籍都还在。
+2. 点一下封面勾选，再点一次取消。只选一本就删一本，也可连选多本。按住 Shift 可连续选择，**全选** 只选当前结果。
+3. 核对数量，再点同一位置的 **删除（1）** 或 **删除（2）**。勾选的书架副本和书目信息会直接移到 Mac 废纸篓，**不再弹出确认框**。
+
+![勾选《西游记》和《孙子兵法》后，上方工具栏显示已选 2 本和删除（2）。](docs/images/delete-zh.png)
+
+- **误删时**，在书架标题旁的提示中点 **撤销**，即可整批恢复。提示显示约 12 秒。
+- **同一本书有多个版本时**，只移除当前勾选的版本。要逐份选择，先关闭「合并同书版本」。搜索后隐藏的书不会被删除。
+- **还没删除时**，点「清空选择」重新勾选，或按 Esc 退出。导入时的原文件、Apple 图书和其他设备上的副本不受影响。投送缓存仍按原有规则清理。
 
 [下载繁体 PDF](https://zh.wikisource.org/api/rest_v1/page/pdf/%E5%AD%AB%E5%AD%90%E5%85%B5%E6%B3%95) · [下载英文 PDF](https://sites.ualberta.ca/~enoch/Readings/The_Art_Of_War.pdf) · [旧书更新说明](#一本书一个阅读位置)
 
-## 1.17 新功能
+## 文字转换与翻译
 
 ### 繁体转简体，保留原来的用词
 
@@ -56,7 +72,7 @@
 
 ![左为维基文库下载的 PDF 第 1 页，右为折页生成的 EPUB，均显示始計第一](docs/images/compare-zh.png)
 
-本次使用孙武《孫子兵法》的繁体原文。折页 1.17 实际处理了全部 **9 页**。PDF 原页按整页宽度渲染，EPUB 直接取导出的正文和样式，在 WebKit 中以 393 点宽的手机视口排版。金框用于定位段落。手机外框、下载操作、系统投送面板和明暗切换为示意，实际分页以阅读器为准。
+本次使用孙武《孫子兵法》的繁体原文。演示中折页实际处理了全部 **9 页**。PDF 原页按整页宽度渲染，EPUB 直接取导出的正文和样式，在 WebKit 中以 393 点宽的手机视口排版。金框用于定位段落。手机外框、下载操作、系统投送面板和明暗切换为示意，实际分页以阅读器为准。
 
 ### 2　在 Mac 导入同一个文件
 
@@ -157,7 +173,7 @@ cd Zheye
 open "build/折页.app"
 ```
 
-运行 `./test.sh` 检查混合 PDF、长段拆分、中英文 EPUB、章节导航与 XML。若本机已有 EPUBCheck，可运行 `EPUBCHECK_JAR=/path/to/epubcheck.jar ./test.sh` 做额外验证。
+运行 `./test-trash.sh`，可在独立测试书架上验证删除与恢复。运行 `./test.sh` 检查混合 PDF、长段拆分、中英文 EPUB、章节导航与 XML。若本机已有 EPUBCheck，可运行 `EPUBCHECK_JAR=/path/to/epubcheck.jar ./test.sh` 做额外验证。
 
 想看实现，可以从 [版面解析](Sources/Parse.swift)、[手机排版](Sources/Paper.swift)、[EPUB 导出](Sources/Ebook.swift) 和 [投送副本](Sources/Delivery.swift) 开始。项目的设计与迭代由作者和 OpenAI Codex 协作完成。
 

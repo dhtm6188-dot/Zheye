@@ -2,11 +2,6 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-private struct EditionGroup: Identifiable {
-  let id: String
-  let items: [LibraryBook]
-  let main: LibraryBook
-}
 private struct CardEditor: View {
   let book: LibraryBook
   @ObservedObject var m: Model
@@ -89,12 +84,14 @@ private struct CardEditor: View {
 private struct Volume: View {
   let item: EditionGroup
   let chosen: Bool
+  let selecting: Bool
   let size: CGFloat
   let select: () -> Void
   let send: () -> Void
   let edit: () -> Void
   let read: () -> Void
   let reformat: () -> Void
+  let remove: () -> Void
   @State var hover = false
   var cover: some View {
     let b = item.main
@@ -113,7 +110,13 @@ private struct Volume: View {
             chosen ? Ink.accent : Color.clear, lineWidth: 2)
         )
         .overlay(alignment: .topTrailing) {
-          if chosen {
+          if selecting && !chosen {
+            Circle().fill(.white).overlay(
+              Circle().strokeBorder(Ink.muted.opacity(0.55), lineWidth: 1.4)
+            )
+            .frame(width: 23, height: 23).shadow(color: .black.opacity(0.09), radius: 2)
+            .offset(x: 7, y: -7)
+          } else if selecting && chosen {
             Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(
               .white
             ).frame(width: 23, height: 23).background(Ink.accent, in: Circle()).overlay(
@@ -121,7 +124,7 @@ private struct Volume: View {
             ).offset(x: 7, y: -7)
           }
         }
-      if hover {
+      if hover && !selecting {
         Button(action: send) {
           Image(systemName: "airplayaudio").font(.system(size: 16, weight: .semibold)).frame(
             width: 34, height: 34
@@ -157,22 +160,61 @@ private struct Volume: View {
   var body: some View {
     let b = item.main
     let hint: String = b.info.title + " · " + b.caption + "\n" + b.info.author
-    return face.contentShape(Rectangle()).onTapGesture { select() }
-      .onHover { hover = $0 }.help(hint)
-      .contextMenu {
-        Button(tr("隔空投送 · ", "AirDrop · ") + b.caption, action: send)
-        Button(tr("用 Apple 图书打开", "Open in Apple Books"), action: read)
-        Divider()
-        Button(tr("繁简转换或英译中 · 纯文字副本", "Convert or translate a text-only copy"), action: reformat)
-        Button(tr("编辑书名与封面", "Edit book"), action: edit)
-        Button(tr("在访达中显示", "Show in Finder")) {
-          NSWorkspace.shared.activateFileViewerSelecting([b.url])
-        }
+    return Group {
+      if selecting {
+        Button(action: select) { face.contentShape(Rectangle()) }
+          .buttonStyle(.plain)
+          .accessibilityLabel(Text(hint))
+          .accessibilityValue(chosen ? tr("已选", "Selected") : tr("未选", "Not selected"))
+          .accessibilityAddTraits(chosen ? .isSelected : [])
+      } else {
+        face.contentShape(Rectangle()).onTapGesture { select() }
+          .onHover { hover = $0 }.help(hint)
+          .contextMenu {
+            Button(tr("隔空投送 · ", "AirDrop · ") + b.caption, action: send)
+            Button(tr("用 Apple 图书打开", "Open in Apple Books"), action: read)
+            Divider()
+            Button(
+              tr("繁简转换或英译中 · 纯文字副本", "Convert or translate a text-only copy"), action: reformat)
+            Button(tr("编辑书名与封面", "Edit book"), action: edit)
+            Button(tr("在访达中显示", "Show in Finder")) {
+              NSWorkspace.shared.activateFileViewerSelecting([b.url])
+            }
+            Divider()
+            Button(role: .destructive, action: remove) {
+              Label(tr("从书架删除…", "Remove from Shelf…"), systemImage: "trash")
+            }
+          }
+          .accessibilityAction(named: Text(tr("从书架删除", "Remove from shelf"))) { remove() }
+          .accessibilityLabel(Text(hint))
+          .accessibilityAddTraits(.isButton)
+          .accessibilityAction { select() }
+          .accessibilityAction(named: Text(tr("隔空投送", "AirDrop"))) { send() }
       }
-      .accessibilityLabel(Text(hint))
-      .accessibilityAddTraits(.isButton)
-      .accessibilityAction { select() }
-      .accessibilityAction(named: Text(tr("隔空投送", "AirDrop"))) { send() }
+    }
+  }
+}
+private struct ShelfActionStyle: ButtonStyle {
+  enum Kind { case neutral, edit, danger, primary }
+  let width: CGFloat
+  var kind: Kind = .neutral
+  @Environment(\.isEnabled) private var enabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    let primary = kind == .primary
+    let background: Color = primary ? Ink.accent : (kind == .edit ? Ink.rose : Color.white)
+    return configuration.label
+      .font(.system(size: 13, weight: .medium)).lineLimit(1)
+      .foregroundStyle(primary ? .white : (kind == .neutral ? Ink.word : Ink.accent))
+      .frame(width: width, height: 38)
+      .background(background, in: RoundedRectangle(cornerRadius: 9))
+      .overlay {
+        RoundedRectangle(cornerRadius: 9).strokeBorder(
+          primary || kind == .edit
+            ? Color.clear : (kind == .danger ? Ink.accent.opacity(0.22) : .black.opacity(0.14)))
+      }
+      .contentShape(Rectangle())
+      .opacity(!enabled ? 0.42 : configuration.isPressed ? 0.65 : 1)
   }
 }
 private struct Shelf: View {
@@ -180,8 +222,10 @@ private struct Shelf: View {
   @AppStorage("compactEditions") private var group = true
   @AppStorage("titlesFirst") private var alpha = false
   @State private var editor: LibraryBook?
+  @State private var batch = ShelfSelection()
   @State private var over = false
   @FocusState private var searching: Bool
+  @FocusState private var shelfFocused: Bool
   @AppStorage(Language.key) private var english = false
   private var items: [EditionGroup] {
     let term = m.search.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -255,10 +299,32 @@ private struct Shelf: View {
       Text(tr("\(list.count) 本", list.count == 1 ? "1 book" : "\(list.count) books")).font(
         .system(size: 14)
       ).foregroundStyle(Ink.muted).padding(.top, 5)
-      GiltRule().padding(.top, 3)
+      Group {
+        if m.trashUndo != nil && !m.toast.isEmpty {
+          Label(m.toast, systemImage: "checkmark.circle.fill").foregroundStyle(Ink.accent)
+            .lineLimit(1)
+          Button {
+            m.undoShelfTrash()
+          } label: {
+            Label(tr("撤销", "Undo"), systemImage: "arrow.uturn.backward")
+              .fontWeight(.semibold).padding(.horizontal, 10).frame(height: 28)
+              .background(Ink.rose, in: RoundedRectangle(cornerRadius: 7))
+          }.buttonStyle(InkLink()).disabled(!m.canChangeShelf)
+          Button {
+            m.toast = ""
+            m.trashUndo = nil
+          } label: {
+            Image(systemName: "xmark").frame(width: 22, height: 24)
+          }.buttonStyle(.plain).accessibilityLabel(tr("关闭", "Dismiss"))
+        } else {
+          GiltRule().padding(.top, 3)
+        }
+      }.font(.system(size: 13))
       if m.scanning || m.importing { ProgressView().controlSize(.small) }
       Spacer()
-      Toggle(tr("合并同书版本", "Group editions"), isOn: $group).toggleStyle(InkCheck()).font(
+      Toggle(tr("合并同书版本", "Group editions"), isOn: $group).toggleStyle(
+        InkCheck()
+      ).font(
         .system(size: 12)
       ).foregroundStyle(Ink.muted)
       Picker(tr("排序", "Sort"), selection: $alpha) {
@@ -270,11 +336,106 @@ private struct Shelf: View {
       } label: {
         Image(systemName: "arrow.clockwise").frame(width: 26, height: 24)
       }.buttonStyle(.plain).help(tr("刷新书架", "Refresh shelf")).keyboardShortcut("r")
-    }.padding(.horizontal, 39).padding(.top, 26).padding(.bottom, 10)
+    }.padding(.horizontal, 40).padding(.top, 19).padding(.bottom, 14)
   }
   func select(_ b: LibraryBook) {
     m.focusID = b.id
     searching = false
+    shelfFocused = true
+  }
+  func clickBook(_ item: EditionGroup, list: [EditionGroup], selected: EditionGroup?) {
+    let flags = NSEvent.modifierFlags
+    if batch.active || flags.contains(.command) || flags.contains(.shift) {
+      let visible = list.map { $0.main.stamp }
+      if !batch.active, flags.contains(.shift), let selected, selected.main.stamp != item.main.stamp
+      {
+        batch.toggle(selected.main.stamp, visible: visible, range: false)
+      }
+      batch.toggle(item.main.stamp, visible: visible, range: flags.contains(.shift))
+      searching = false
+      shelfFocused = true
+    } else {
+      select(item.main)
+    }
+  }
+  func beginDeletion(_ preselected: LibraryBook? = nil) {
+    guard m.canChangeShelf, editor == nil else { return }
+    searching = false
+    shelfFocused = true
+    batch = ShelfSelection(active: true)
+    if let preselected { batch.selectAll([preselected.stamp]) }
+  }
+
+  func deleteSelected(_ list: [EditionGroup]) {
+    guard batch.active, m.canChangeShelf else { return }
+    let targets = batch.targets(in: list)
+    guard let first = targets.first else { return }
+    searching = false
+    batch = ShelfSelection()
+    m.trashEditions(targets, selected: first.id)
+  }
+
+  // The initial and committing Delete buttons share the same toolbar slot.
+  private var toolWidth: CGFloat { english ? 100 : 86 }
+  private var deleteWidth: CGFloat { english ? 124 : 110 }
+  private var secondaryWidth: CGFloat { english ? 132 : 120 }
+  private var primaryWidth: CGFloat { english ? 134 : 120 }
+
+  func batchActions(_ list: [EditionGroup]) -> some View {
+    let chosen = batch.selected(in: list)
+    let count = chosen.count
+    let visible = list.map { $0.main.stamp }
+    return HStack(spacing: 14) {
+      HStack(spacing: 12) {
+        Image(systemName: count == 0 ? "circle.dashed" : "checkmark.circle.fill").font(
+          .system(size: 24)
+        )
+        .foregroundStyle(Ink.accent).frame(width: 36)
+        VStack(alignment: .leading, spacing: 4) {
+          Text(tr("已选 \(count) 本", "\(count) selected")).font(.system(size: 15, weight: .semibold))
+            .monospacedDigit()
+          Text(
+            count == 0
+              ? tr("点击封面选择要删除的书", "Click covers to select books")
+              : chosen.prefix(3).map { $0.main.info.title }.joined(separator: " · ")
+                + (count > 3 ? "…" : "")
+          )
+          .font(.caption).lineLimit(1).foregroundStyle(Ink.muted)
+        }
+      }.frame(maxWidth: .infinity, alignment: .leading)
+      HStack(spacing: 8) {
+        Button {
+          batch.selectAll(visible)
+          searching = false
+          shelfFocused = true
+        } label: {
+          Label(tr("全选", "Select all"), systemImage: "checkmark.square")
+        }.buttonStyle(ShelfActionStyle(width: toolWidth))
+          .keyboardShortcut(searching ? nil : KeyboardShortcut("a", modifiers: .command))
+          .disabled(visible.isEmpty || count == visible.count)
+        Button(role: .destructive) {
+          deleteSelected(list)
+        } label: {
+          Label(tr("删除（\(count)）", "Delete (\(count))"), systemImage: "trash")
+            .monospacedDigit().minimumScaleFactor(0.82)
+        }.buttonStyle(ShelfActionStyle(width: deleteWidth, kind: .primary))
+          .keyboardShortcut(searching ? nil : KeyboardShortcut(.delete, modifiers: .command))
+          .help(tr("将勾选的版本移到废纸篓", "Move checked editions to Trash"))
+          .disabled(count == 0)
+      }
+      Divider().frame(height: 22)
+      HStack(spacing: 10) {
+        Button {
+          batch.selectAll([])
+          searching = false
+          shelfFocused = true
+        } label: {
+          Label(tr("清空选择", "Deselect all"), systemImage: "square")
+        }.buttonStyle(ShelfActionStyle(width: secondaryWidth)).disabled(count == 0)
+        Button(tr("取消", "Cancel")) { batch = ShelfSelection() }
+          .buttonStyle(ShelfActionStyle(width: primaryWidth)).keyboardShortcut(.cancelAction)
+      }
+    }.disabled(!m.canChangeShelf)
   }
   func label(_ book: LibraryBook, _ list: [LibraryBook]) -> String {
     if list.filter({ $0.caption == book.caption }).count == 1 { return book.caption }
@@ -284,52 +445,61 @@ private struct Shelf: View {
   }
   func actions(_ item: EditionGroup) -> some View {
     let b = item.main
-    return HStack(spacing: 16) {
-      Jacket(info: b.info, width: 36)
-      VStack(alignment: .leading, spacing: 5) {
-        Text(b.info.title).font(.system(size: 15, weight: .medium)).lineLimit(1)
-        Text((b.info.author.isEmpty ? "EPUB" : b.info.author) + "   ·   " + b.caption).font(
-          .caption
-        ).lineLimit(1).foregroundStyle(Ink.muted)
-      }.help(b.info.title + " · " + b.info.author)
-      Spacer(minLength: 1)
-      if item.items.count > 1 {
-        Picker(
-          tr("阅读版本", "Edition"),
-          selection: Binding(
-            get: { b.id },
-            set: {
-              m.focusID = $0
-              m.search = ""
-            })
-        ) {
-          ForEach(item.items) { version in Text(label(version, item.items)).tag(version.id) }
-        }.labelsHidden().frame(width: 120).help(
-          tr(
-            "选择要投送的书籍文件。", "Choose an edition to send."
-          ))
+    return HStack(spacing: 14) {
+      HStack(spacing: 12) {
+        Jacket(info: b.info, width: 30)
+        VStack(alignment: .leading, spacing: 4) {
+          Text(b.info.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+          if item.items.count > 1 {
+            Picker(
+              tr("阅读版本", "Edition"),
+              selection: Binding(
+                get: { b.id },
+                set: {
+                  m.focusID = $0
+                  m.search = ""
+                })
+            ) {
+              ForEach(item.items) { version in Text(label(version, item.items)).tag(version.id) }
+            }.labelsHidden().controlSize(.small).frame(maxWidth: 176)
+              .help(tr("选择要编辑、删除或投送的版本", "Choose an edition to edit, remove or send"))
+          } else {
+            Text([b.info.author, b.caption].filter { !$0.isEmpty }.joined(separator: "  ·  "))
+              .font(.caption).lineLimit(1).foregroundStyle(Ink.muted)
+          }
+        }
+      }.frame(maxWidth: .infinity, alignment: .leading).help(b.info.title + " · " + b.info.author)
+      HStack(spacing: 8) {
+        Button {
+          editor = b
+        } label: {
+          Label(tr("编辑", "Edit"), systemImage: "square.and.pencil")
+        }.buttonStyle(ShelfActionStyle(width: toolWidth, kind: .edit))
+          .help(tr("编辑书名、作者和封面", "Edit title, author and cover"))
+        Button {
+          beginDeletion()
+        } label: {
+          Label(tr("删除", "Delete"), systemImage: "trash")
+        }.buttonStyle(ShelfActionStyle(width: deleteWidth, kind: .danger))
+          .keyboardShortcut(searching ? nil : KeyboardShortcut(.delete, modifiers: .command))
+          .help(tr("先勾选书籍，再点删除移到废纸篓", "Select books, then click Delete to move them to Trash"))
+      }.disabled(!m.canChangeShelf || editor != nil)
+      Divider().frame(height: 22)
+      HStack(spacing: 10) {
+        Button {
+          m.direct(b, air: false)
+        } label: {
+          Label(tr("用图书打开", "Open in Books"), systemImage: "book")
+        }.buttonStyle(ShelfActionStyle(width: secondaryWidth))
+        Button {
+          m.direct(b, air: true)
+        } label: {
+          Label(tr("隔空投送", "AirDrop"), systemImage: "airplayaudio")
+        }.buttonStyle(ShelfActionStyle(width: primaryWidth, kind: .primary))
+          .keyboardShortcut("d", modifiers: [.command, .shift])
+          .help(tr("投送「", "AirDrop “") + b.info.title + tr("」", "” ") + b.caption)
       }
-      Button {
-        editor = b
-      } label: {
-        Image(systemName: "square.and.pencil").font(.system(size: 16)).frame(width: 24, height: 32)
-      }.buttonStyle(.plain).help(tr("编辑所选版本的书名、作者和封面", "Edit title, author and cover"))
-      Button {
-        m.direct(b, air: false)
-      } label: {
-        Label(tr("用图书打开", "Open in Books"), systemImage: "book").frame(width: 117, height: 39)
-          .overlay(RoundedRectangle(cornerRadius: 9).stroke(.black.opacity(0.15)))
-      }.buttonStyle(.plain)
-      Button {
-        m.direct(b, air: true)
-      } label: {
-        Label(tr("隔空投送", "AirDrop"), systemImage: "airplayaudio").font(
-          .system(size: 14, weight: .medium)
-        ).foregroundStyle(.white).frame(width: 128, height: 40).background(
-          Ink.accent, in: RoundedRectangle(cornerRadius: 9))
-      }.buttonStyle(.plain).keyboardShortcut("d", modifiers: [.command, .shift]).help(
-        tr("投送「", "AirDrop “") + b.info.title + tr("」", "” ") + b.caption)
-    }.padding(.horizontal, 35).frame(height: 86).background(.white)
+    }
   }
   @ViewBuilder func grid(_ list: [EditionGroup], _ selected: EditionGroup?) -> some View {
     if list.isEmpty {
@@ -369,27 +539,33 @@ private struct Shelf: View {
             ForEach(list) { item in
               let b = item.main
               Volume(
-                item: item, chosen: item.id == selected?.id, size: size, select: { select(b) },
+                item: item,
+                chosen: batch.active ? batch.stamps.contains(b.stamp) : item.id == selected?.id,
+                selecting: batch.active, size: size,
+                select: { clickBook(item, list: list, selected: selected) },
                 send: { m.direct(b, air: true) },
                 edit: {
                   select(b)
                   editor = b
-                }, read: { m.direct(b, air: false) }, reformat: { m.load(b.url, shelfBook: b) })
+                }, read: { m.direct(b, air: false) }, reformat: { m.load(b.url, shelfBook: b) },
+                remove: { beginDeletion(b) })
             }
-            Button(action: m.pickBook) {
-              VStack(spacing: 12) {
-                Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(
-                  width: 42, height: 42
-                ).background(Ink.rose, in: Circle())
-                Text(tr("导入书籍", "Import")).font(.system(size: 14, weight: .medium))
-                Text("EPUB · PDF · TXT").font(.caption).foregroundStyle(Ink.muted)
-              }.frame(width: size, height: size * 1.44).foregroundStyle(Ink.lettering).background(
-                Ink.wash, in: RoundedRectangle(cornerRadius: 8)
-              )
-              .overlay(
-                RoundedRectangle(cornerRadius: 8).stroke(
-                  Ink.accent.opacity(0.30), style: StrokeStyle(lineWidth: 1, dash: [5, 5])))
-            }.buttonStyle(.plain).disabled(m.importing || m.working)
+            if !batch.active {
+              Button(action: m.pickBook) {
+                VStack(spacing: 12) {
+                  Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(
+                    width: 42, height: 42
+                  ).background(Ink.rose, in: Circle())
+                  Text(tr("导入书籍", "Import")).font(.system(size: 14, weight: .medium))
+                  Text("EPUB · PDF · TXT").font(.caption).foregroundStyle(Ink.muted)
+                }.frame(width: size, height: size * 1.44).foregroundStyle(Ink.lettering).background(
+                  Ink.wash, in: RoundedRectangle(cornerRadius: 8)
+                )
+                .overlay(
+                  RoundedRectangle(cornerRadius: 8).stroke(
+                    Ink.accent.opacity(0.30), style: StrokeStyle(lineWidth: 1, dash: [5, 5])))
+              }.buttonStyle(.plain).disabled(m.importing || m.working)
+            }
           }.padding(.horizontal, 42).padding(.top, 21).padding(.bottom, 34)
         }
       }
@@ -402,23 +578,54 @@ private struct Shelf: View {
       bar
       Divider()
       heading(list)
+      if batch.active || selected != nil {
+        Group {
+          if batch.active {
+            batchActions(list)
+          } else if let selected {
+            actions(selected)
+          }
+        }
+        .padding(.horizontal, 13).frame(height: 68)
+        .background(
+          batch.active ? Ink.wash : Color(.sRGB, white: 0.98, opacity: 1),
+          in: RoundedRectangle(cornerRadius: 12)
+        )
+        .overlay(
+          RoundedRectangle(cornerRadius: 12).strokeBorder(
+            batch.active ? Ink.accent.opacity(0.16) : .black.opacity(0.065))
+        )
+        .padding(.horizontal, 28).padding(.bottom, 4)
+      }
       grid(list, selected)
-      HStack {
+        .focusable(selected != nil)
+        .focused($shelfFocused)
+        .focusEffectDisabled()
+        .onKeyPress(phases: .down) { key in
+          guard shelfFocused, !searching, let selected else { return .ignored }
+          if key.modifiers.contains(.command) && key.characters.lowercased() == "a" {
+            batch.selectAll(list.map { $0.main.stamp })
+            return .handled
+          }
+          guard
+            key.modifiers.intersection([.command, .option, .control]).isEmpty,
+            key.key == .delete || key.key == .deleteForward || key.characters == "\u{7f}"
+              || key.characters == "\u{08}"
+          else { return .ignored }
+          if !batch.active { beginDeletion(selected.main) }
+          return .handled
+        }
+      HStack(spacing: 12) {
         Label(
           tr("本机书架 · 投送包含书名与封面", "Local shelf · AirDrop includes title and cover"),
-          systemImage: "lock.fill"
-        ).font(.caption).foregroundStyle(Ink.muted)
+          systemImage: "lock.fill")
         Spacer()
         Button {
           if let folder = try? localFolder() { NSWorkspace.shared.open(folder) }
         } label: {
           Label(tr("在访达中查看", "Show in Finder"), systemImage: "folder")
-        }.buttonStyle(.plain).foregroundStyle(Ink.muted).font(.caption)
-      }.padding(.horizontal, 39).padding(.vertical, 12)
-      if let selected = selected {
-        Divider()
-        actions(selected)
-      }
+        }.buttonStyle(.plain)
+      }.font(.caption).foregroundStyle(Ink.muted).frame(height: 40).padding(.horizontal, 34)
     }.background(Ink.canvas)
       .overlay {
         if over {
@@ -427,8 +634,12 @@ private struct Shelf: View {
         }
       }
       .onDrop(of: [UTType.fileURL.identifier], isTargeted: $over, perform: m.drop)
+      .onChange(of: list.map { $0.main.stamp }) { _, visible in
+        if batch.active { batch.filter(visible) }
+      }
       .sheet(item: $editor) { book in CardEditor(book, m) }
       .onChange(of: m.search) { _, _ in
+        guard !batch.active else { return }
         if let first = items.first, !items.contains(where: { $0.main.id == m.focusID }) {
           m.focusID = first.main.id
         }
@@ -445,12 +656,18 @@ struct LibraryRoot: View {
     }.id(english).frame(minWidth: 826, minHeight: 686).preferredColorScheme(.light).tint(Ink.accent)
       .disabled(!m.stageTitle.isEmpty)
       .overlay(alignment: .top) {
-        if !m.toast.isEmpty && m.stageTitle.isEmpty {
+        if !m.toast.isEmpty && m.stageTitle.isEmpty && (!m.shelf || m.trashUndo == nil) {
           HStack(spacing: 10) {
             Image(systemName: "checkmark.circle")
             Text(m.toast).lineLimit(2).truncationMode(.middle)
+            if m.trashUndo != nil {
+              Button(tr("撤销", "Undo")) { m.undoShelfTrash() }
+                .buttonStyle(.plain).fontWeight(.semibold).underline()
+                .disabled(!m.canChangeShelf)
+            }
             Button {
               m.toast = ""
+              m.trashUndo = nil
             } label: {
               Image(systemName: "xmark")
             }.buttonStyle(.plain)

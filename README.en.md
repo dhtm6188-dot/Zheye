@@ -5,15 +5,31 @@
 <p align="center">Reflow PDFs, simplify Traditional Chinese and translate English to Chinese offline on your Mac.</p>
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong>　｜　<a href="https://github.com/dhtm6188-dot/Zheye/releases/latest">Download for Mac</a>　｜　<a href="LICENSE">MIT</a></p>
 
-![32-second Zheye 1.17 demo showing PDF reflow, Traditional to Simplified Chinese conversion, offline English translation, Chinese-only and bilingual layouts, and AirDrop to iPhone.](docs/images/demo-en.webp)
+![Zheye 1.19 demo. Delete and restore one book, then two at once. Reflow a PDF, simplify Traditional Chinese, translate English offline and AirDrop the EPUB to an iPhone.](docs/images/demo-en.webp)
 
-<p align="center"><a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-en.webp">View full size · 2000 × 1096</a>　·　<a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-en.gif">Smaller GIF · 1.5 MB</a></p>
+<p align="center"><a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-en.webp">Full-size animation · 2000 × 1096</a>　·　<a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-en.gif">Smaller GIF</a></p>
 
-**One book, two sources.** The demo opens Lionel Giles’s English edition of *The Art of War*, switches to the original Chinese to show character conversion, then translates the English PDF on a Mac. The pages use actual EPUB output. The phone and system picker are illustrations, and the translation sequence is sped up.
+**Zheye in 46 seconds.** The first half shows how to remove and restore one book or a group. The second follows the Chinese and English editions of *The Art of War* from PDF to an EPUB on iPhone. The shelf uses a separate demo library. The phone and system picker are illustrations, and the translation sequence is sped up.
+
+## Shelf management in 1.19
+
+**Edit, Delete, Open in Books and AirDrop** share a fixed toolbar above the covers. Click a cover, then **Edit** to change the title, author or artwork. If a book has several editions, choose one below its title.
+
+### Delete one book or several
+
+1. Click **Delete** in the toolbar. Selection starts empty. Nothing moves yet.
+2. Click one or more covers. Click again to deselect. Shift-click to select a range, or use **Select all** for the current results.
+3. Check the count and click **Delete (1)** or **Delete (2)** in the same spot. Zheye moves the checked shelf copies and their metadata to the Mac Trash **without an additional confirmation dialog**.
+
+![Two books checked on the shelf. The top toolbar shows the count and Delete (2).](docs/images/delete-en.png)
+
+- **Changed your mind?** Click **Undo** next to the shelf heading within about 12 seconds to restore the entire batch.
+- **Multiple editions?** Only the checked edition is removed. Turn off **Group editions** to choose individual copies. Filtering out a book drops it from the selection.
+- **Before deletion**, click **Deselect all** to start over or press Esc to exit. Source files, Apple Books and other devices keep their own copies. Delivery caches follow the usual cleanup schedule.
 
 [English PDF](https://sites.ualberta.ca/~enoch/Readings/The_Art_Of_War.pdf) · [Traditional Chinese PDF](https://zh.wikisource.org/api/rest_v1/page/pdf/%E5%AD%AB%E5%AD%90%E5%85%B5%E6%B3%95) · [Update older books](#one-book-one-reading-position)
 
-## What’s new in 1.17
+## Text conversion and translation
 
 ### Translate English offline and choose a reading layout
 
@@ -56,7 +72,7 @@ This walkthrough keeps the book in English. Download the English PDF linked abov
 
 ![Page 4 of The Art of War beside the same opening lines from the EPUB](docs/images/compare-en.png)
 
-We ran the complete PDF through Zheye 1.17. The left screen shows the actual PDF page fitted to the width of the display. The right uses the exported XHTML and stylesheet rendered in WebKit at a 393-point phone width. The phone frame, download and AirDrop controls, and theme switch are illustrations. Pagination varies by reader.
+We ran the complete PDF through Zheye. The left screen shows the actual PDF page fitted to the width of the display. The right uses the exported XHTML and stylesheet rendered in WebKit at a 393-point phone width. The phone frame, download and AirDrop controls, and theme switch are illustrations. Pagination varies by reader.
 
 ### 2. Import the same file on Mac
 
@@ -157,7 +173,7 @@ cd Zheye
 open "build/折页.app"
 ```
 
-Run `./test.sh` for mixed-PDF extraction, Chinese paragraph splitting, Chinese and English EPUBs, navigation and XML checks. If EPUBCheck is installed, use `EPUBCHECK_JAR=/path/to/epubcheck.jar ./test.sh` for additional validation.
+Run `./test-trash.sh` to check removal and restoration on an isolated test shelf. Run `./test.sh` for mixed-PDF extraction, Chinese paragraph splitting, Chinese and English EPUBs, navigation and XML checks. If EPUBCheck is installed, use `EPUBCHECK_JAR=/path/to/epubcheck.jar ./test.sh` for additional validation.
 
 Start with [page analysis](Sources/Parse.swift), [phone layout](Sources/Paper.swift), [EPUB generation](Sources/Ebook.swift) and [delivery copies](Sources/Delivery.swift). The author worked with OpenAI Codex to design and build Zheye.
 
