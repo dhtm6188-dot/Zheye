@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>local.zheye.paper</string>
+<key>CFBundleName</key><string>折页</string>
+<key>CFBundleDisplayName</key><string>折页</string>
+<key>CFBundleShortVersionString</key><string>1.15.0</string>
+<key>CFBundleVersion</key><string>16</string>
+<key>CFBundleExecutable</key><string>Paper</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleIconFile</key><string>Book.icns</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+<key>NSSupportsAutomaticTermination</key><false/>
+<key>CFBundleDocumentTypes</key>
+<array>
+<dict>
+<key>CFBundleTypeName</key><string>可导入的本地书籍</string>
+<key>CFBundleTypeRole</key><string>Viewer</string>
+<key>LSHandlerRank</key><string>Alternate</string>
+<key>LSItemContentTypes</key><array>
+<string>org.idpf.epub-container</string><string>com.adobe.pdf</string><string>public.plain-text</string>
+</array>
+</dict>
+</array>
+</dict></plist>
