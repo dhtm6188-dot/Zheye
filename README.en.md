@@ -1,9 +1,11 @@
-<p align="center"><img src="docs/images/icon.png" width="94" alt="Zheye icon"></p>
+<p align="center"><img src="docs/images/icon.png" width="54" alt="Zheye icon"></p>
 
 <h1 align="center">Zheye · 折页</h1>
 
-<p align="center">Turn PDFs and plain text into reflowable EPUBs on your Mac, ready to read on your phone.</p>
+<p align="center">Convert PDFs and text to EPUB on your Mac. AirDrop to iPhone and read offline.</p>
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong>　｜　<a href="https://github.com/dhtm6188-dot/Zheye/releases/latest">Download for Mac</a>　｜　<a href="LICENSE">MIT</a></p>
+
+![18-second demo of importing a PDF, running on-device OCR, reviewing the cover, sending via AirDrop, opening in Books and switching to Dark Mode. The picker and iPhone screens are illustrations.](docs/images/demo-en.gif)
 
 A PDF that fits a phone screen can be too small to read. Zoom in and you have to pan across every line. Zheye rebuilds paragraphs and creates a reflowable EPUB with adjustable text and a linked table of contents.
 

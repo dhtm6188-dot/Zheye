@@ -1,9 +1,11 @@
-<p align="center"><img src="docs/images/icon.png" width="94" alt="折页图标"></p>
+<p align="center"><img src="docs/images/icon.png" width="54" alt="折页图标"></p>
 
 <h1 align="center">折页 · Zheye</h1>
 
-<p align="center">在 Mac 上把 PDF 和 TXT 排成一本适合手机阅读的 EPUB。</p>
+<p align="center">在 Mac 上把 PDF 和 TXT 排成 EPUB，隔空投送到 iPhone，离线阅读。</p>
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a>　｜　<a href="https://github.com/dhtm6188-dot/Zheye/releases/latest">下载 Mac 版</a>　｜　<a href="LICENSE">MIT</a></p>
+
+![18 秒演示，拖入 PDF，在本机识别扫描页，核对封面并投送，在 iPhone 上用图书打开并切换深色模式。投送面板与手机为示意画面。](docs/images/demo-zh.gif)
 
 把一页 PDF 缩到手机屏幕上，字小得看不清。放大以后，每读一行又得左右拖动。折页把书里的文字重新排成段落，做成能随屏幕宽度换行、能调字号、能点目录跳转的 EPUB。
 
