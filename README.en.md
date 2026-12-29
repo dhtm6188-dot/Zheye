@@ -5,54 +5,54 @@
 <p align="center">Convert PDFs and text to EPUB on your Mac. AirDrop to iPhone and read offline.</p>
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong>　｜　<a href="https://github.com/dhtm6188-dot/Zheye/releases/latest">Download for Mac</a>　｜　<a href="LICENSE">MIT</a></p>
 
-![18-second demo of importing a PDF, running on-device OCR, reviewing the cover, sending via AirDrop, opening in Books and switching to Dark Mode. The picker and iPhone screens are illustrations.](docs/images/demo-en.gif)
+![24-second demo. Open a downloaded PDF of The Art of War, convert it with Zheye, compare the same passage at equal phone widths and switch to Dark Mode.](docs/images/demo-en.gif)
 
-A PDF that fits a phone screen can be too small to read. Zoom in and you have to pan across every line. Zheye rebuilds paragraphs and creates a reflowable EPUB with adjustable text and a linked table of contents.
+**Find the highlighted lines on the left.** Fitting the full PDF page on a phone shrinks the type. On the right, the same passage wraps to the width of the screen. Send the EPUB to your iPhone once, adjust the type size in Books and keep reading offline.
 
-Drop a PDF, a scanned book or a UTF-8 text file onto Zheye on your Mac. Preview the type size and line spacing, then AirDrop the EPUB to your iPhone with its title and cover. OCR and layout run on your Mac. Read offline in Apple Books.
+[Download the original English PDF](https://sites.ualberta.ca/~enoch/Readings/The_Art_Of_War.pdf) · [Edition and credits](https://commons.wikimedia.org/wiki/File:The_Art_of_War_(Giles,_1910).pdf) · [Update older books](#one-book-one-reading-position)
 
-**New in 1.16**　The three color buttons are gone from chapter headings. Switch to dark mode in Apple Books and keep reading in the same book. If you have an older three-palette edition on your Zheye shelf, [send it again](#one-book-one-reading-position) to get the new layout.
-
-## From a PDF on your Mac to a book on your iPhone
-
-Follow along with *The Hillside Post Office* (《山里的邮局》), the Chinese story bundled with Zheye. The Mac images show the 1.16 demo shelf and conversion views. The AirDrop device picker, iPhone handoff and reading themes are illustrations. The cover, text and typography come from the sample EPUB.
-
-[Download for Mac](https://github.com/dhtm6188-dot/Zheye/releases/latest) · [View the original PDF](Resources/Sample.pdf) · [Try the EPUB on your phone](https://github.com/dhtm6188-dot/Zheye/releases/download/v1.16.0/Zheye-Sample.epub)
+## From a downloaded PDF to night reading on iPhone
 
 For Apple silicon Macs running macOS 14 or later. Unzip `Zheye-macOS-arm64.zip` and open 折页. The app is ad-hoc signed and has not been notarized by Apple. If macOS blocks it, you can [build from source](#build-from-source). Click **English** at the top of the shelf to switch the interface from Chinese to English.
 
-### 1. Import a book
+### 1. Open the PDF at phone width
 
-Click **Import** or drag a PDF or UTF-8 text file from Finder. Zheye reads it locally. To follow this walkthrough without using your own files, choose **Layout → Try sample**.
+Download the English PDF linked above. Turn to **page 4 of 66**, the first page of “Laying Plans.” The gold box marks the passage to compare. The two screens below have the same width. The PDF keeps the original page margins and line breaks. The EPUB fits the text to the screen.
 
-![Zheye shelf with the Import button at the top right and a plus sign for adding books](docs/images/shelf-en.png)
+![Page 4 of The Art of War beside the same opening lines from the EPUB](docs/images/compare-en.png)
 
-### 2. Watch the text and scanned pages convert
+We ran the complete PDF through Zheye 1.16. The left screen shows the actual PDF page fitted to the width of the display. The right uses the exported XHTML and stylesheet rendered in WebKit at a 393-point phone width. The phone frame, download and AirDrop controls, and theme switch are illustrations. Pagination varies by reader.
 
-The first page has a text layer, so the progress dialog shows **Extracting text**. Page two is a scan. Zheye switches to **Local OCR** and uses Vision on your Mac to recognize the words. **2 / 4** means page two of the four-page source PDF.
+### 2. Import the same file on Mac
 
-![The first page uses text extraction and the second triggers on-device OCR](docs/images/scan-en.png)
+Drag the downloaded file from Finder into Zheye or click **Import**. We named the download `The Art of War.pdf`. Processing happens on your Mac. Use the linked PDF to follow along. The built-in **Try sample** button opens a separate Chinese OCR test story.
 
-Leave automatic detection on for most PDFs. If text looks right but copies as gibberish, enable full-document OCR in Layout before importing again. It takes longer and can introduce errors in names or numbers.
+![The Art of War on the Zheye shelf with its original cover, title and author](docs/images/shelf-en.png)
 
-### 3. Review the book and choose what happens next
+This PDF has a text layer. Zheye extracts the text and rebuilds paragraphs and chapter navigation. The progress dialog counts pages of the original PDF.
 
-The review window shows the cover, title, author and conversion results. This run had **4 source pages, 2 OCR attempts and 0 image pages**. If a page yields no usable text, Zheye tries to preserve it as an image. Text inside that image will not reflow.
+![Extracting text on pages 23 and 45 of the 66-page English PDF](docs/images/scan-en.png)
 
-<p align="center"><img src="docs/images/review-en.png" width="540" alt="Review the book details and choose Layout, Save to shelf or Save and AirDrop"></p>
+### 3. Check the title, cover and layout
 
-- **Save & AirDrop** creates the default Paper EPUB and opens the system AirDrop picker.
-- **Layout** lets you preview the text, choose PingFang or Songti and adjust size, spacing and margins. Click **Build EPUB & AirDrop** when ready.
-- **Save to shelf** keeps the book for later. Select its cover, edit the details if needed and click **AirDrop** at the bottom right.
+The actual run reported **66 source pages, 0 OCR attempts and 0 image pages**. We set the title to *The Art of War* and the author to Sun Tzu. The cover comes from the PDF. Click **Layout** and turn to “Laying Plans” to compare the text with the original.
+
+<p align="center"><img src="docs/images/review-en.png" width="540" alt="Conversion results for The Art of War with the title, author and original cover"></p>
+
+![Mac preview of Laying Plans with type size, spacing and margin controls](docs/images/layout-en.png)
+
+- **Save & AirDrop** uses the default Paper layout and opens the system picker.
+- After adjusting the layout, click **Build EPUB & AirDrop**. Use **Review** to return to the confirmation window.
+- **Save to shelf** keeps the book for later. Select the cover and click **AirDrop** when ready.
 
 <details>
-<summary>See the phone-sized preview on Mac</summary>
+<summary>What if the PDF is a scan?</summary>
 
-![Layout controls beside the reformatted first chapter](docs/images/layout-en.png)
-
-The preview page count is an estimate. Apple Books paginates for your screen, font and reading settings.
+Zheye uses on-device Vision OCR when it finds sparse or garbled text. Enable **OCR every PDF page** before importing to force recognition. Pages with no usable text may be kept as images. Image text cannot reflow. Check names and numbers against the source.
 
 </details>
+
+All thirteen chapters appear in the generated contents. Some cover and publisher text also appears as extra entries. Check the PDF before quoting the text.
 
 ### 4. Select your iPhone in the AirDrop picker
 
@@ -64,17 +64,17 @@ If your phone is missing, bring the devices closer and check Wi-Fi, Bluetooth an
 
 ### 5. Receive the EPUB and open it in Books
 
-Devices signed into the same Apple Account usually accept the transfer automatically. If prompted, check the sender and tap **Accept**. Choose **Books** if offered. If the EPUB lands in Files, find `山里的邮局.epub` in **Recents**, touch and hold it and choose **Share → Books**. Check **More** if Books is missing from the app row.
+Devices signed into the same Apple Account usually accept the transfer automatically. If prompted, check the sender and tap **Accept**. Choose **Books** if offered. If the EPUB lands in Files, find `The Art of War.epub` in **Recents**, touch and hold it and choose **Share → Books**. Check **More** if Books is missing from the app row.
 
-![Illustrated handoff from the received EPUB to Books, preserving the green mountain cover and Chinese title](docs/images/receive-en.png)
+![Illustrated handoff from the received EPUB to Books, preserving the purple cover and English title](docs/images/receive-en.png)
 
-In the Books library, look for **山里的邮局** with the same mountain cover. Open the table of contents and jump to the second chapter, “回信地址”. Increase the type size to see the lines wrap. Once downloaded, the book is available offline.
+In the Books library, look for **The Art of War** with the purple cover. Open the table of contents and jump to “Laying Plans”. Increase the type size to see the lines wrap. Once downloaded, the book is available offline.
 
 ### 6. Switch to Dark Mode at bedtime
 
 On iPhone, go to **Settings → Display & Brightness → Dark**. Choose **Automatic** to switch on a schedule. When Books follows the device appearance, the same passage changes to light text on a dark page. Keep your place without sending a second edition.
 
-![Illustrated light and dark layouts of the same passage, with the text immediately below the heading](docs/images/reading-en.png)
+![Illustrated light and dark layouts of the opening of Laying Plans](docs/images/reading-en.png)
 
 Still seeing a light page? Tap the page, open the reading menu and check **Themes & Settings**. Choose the option that follows your device or select a dark appearance manually. The controls, colors and page breaks depend on your iOS version and theme. [iPhone Dark Mode](https://support.apple.com/en-us/108350) · [Reading settings in Books](https://support.apple.com/guide/iphone/iphc1af7c57/ios)
 
@@ -125,6 +125,10 @@ open "build/折页.app"
 Run `./test.sh` for mixed-PDF extraction, Chinese paragraph splitting, Chinese and English EPUBs, navigation and XML checks. If EPUBCheck is installed, use `EPUBCHECK_JAR=/path/to/epubcheck.jar ./test.sh` for additional validation.
 
 Start with [page analysis](Sources/Parse.swift), [phone layout](Sources/Paper.swift), [EPUB generation](Sources/Ebook.swift) and [delivery copies](Sources/Delivery.swift). The author worked with OpenAI Codex to design and build Zheye.
+
+## Demo source and credits
+
+Sun Tzu, *The Art of War*, translated by Lionel Giles in 1910. We used the 2000 Allandale Online Publishing edition [hosted by the University of Alberta](https://sites.ualberta.ca/~enoch/Readings/The_Art_Of_War.pdf). Page 2 describes the public-domain text and permits free distribution. See the [Wikimedia Commons edition record](https://commons.wikimedia.org/wiki/File:The_Art_of_War_(Giles,_1910).pdf). The comparison highlights the source passage and shows Zheye’s reflow of it. The [Chinese walkthrough](README.md) uses the original Chinese text.
 
 ## Contributing
 
