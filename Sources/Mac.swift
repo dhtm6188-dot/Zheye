@@ -74,6 +74,15 @@ final class Model: ObservableObject, @unchecked Sendable {
   @Published var ready = false
   @Published var message = ""
   @Published var info = ""
+  private var textCopy = false
+  var layoutSummary: String {
+    if let original = originalText?.book, doc == nil && !textCopy {
+      return tr(
+        "TXT · \(original.parts.count) 段 · 无需 OCR",
+        "TXT · \(original.parts.count) paragraphs · No OCR needed")
+    }
+    return info
+  }
   @Published var name = ""
   @Published var value = 0.0
   @Published var page = 0
@@ -181,7 +190,10 @@ final class Model: ObservableObject, @unchecked Sendable {
       notice = tr("请选择本机文件。", "Choose a file on this Mac.")
       return
     }
-    guard ["txt", "pdf"].contains(url.pathExtension.lowercased()) || (shelfBook?.url == url && accepts(url)) else {
+    guard
+      ["txt", "pdf"].contains(url.pathExtension.lowercased())
+        || (shelfBook?.url == url && accepts(url))
+    else {
       notice = tr("请选择 PDF 或 TXT。", "Choose a PDF or TXT file.")
       return
     }
@@ -216,7 +228,7 @@ final class Model: ObservableObject, @unchecked Sendable {
           book = try epubText(url) { i, total in
             if work.isCancelled { throw CancellationError() }
             DispatchQueue.main.async {
-              self.value = Double(i+1) / Double(total) * 0.94
+              self.value = Double(i + 1) / Double(total) * 0.94
               self.message = tr("提取文字副本", "Extracting text") + "  ·  \(i+1) / \(total)"
             }
           }
@@ -250,6 +262,7 @@ final class Model: ObservableObject, @unchecked Sendable {
         DispatchQueue.main.async {
           self.complexFile = math
           self.details = details
+          self.textCopy = shelfBook != nil
           self.doc = pdf
           self.source?.stopAccessingSecurityScopedResource()
           self.source = scope ? url : nil
@@ -265,8 +278,8 @@ final class Model: ObservableObject, @unchecked Sendable {
           self.info =
             pdf == nil
             ? (shelfBook == nil
-                ? tr("本地 TXT  ·  \(book.parts.count) 段", "TXT · \(book.parts.count) paragraphs")
-                : tr("EPUB 纯文字副本 · 不含图片和原版式", "EPUB text copy · No images or original layout"))
+              ? tr("本地 TXT  ·  \(book.parts.count) 段", "TXT · \(book.parts.count) paragraphs")
+              : tr("EPUB 纯文字副本 · 不含图片和原版式", "EPUB text copy · No images or original layout"))
             : tr(
               "原书 \(book.total) 页   ·   OCR \(book.scans) 页   ·   保留原图 \(book.images) 页",
               "\(book.total) pages · \(book.scans) OCR · \(book.images) image pages")
@@ -370,178 +383,273 @@ final class Model: ObservableObject, @unchecked Sendable {
 }
 struct Studio: View {
   @ObservedObject var m: Model
-  @State var over = false
-  var body: some View {
-    HStack(spacing: 0) {
-      VStack(alignment: .leading, spacing: 10) {
-        HStack(spacing: 10) {
-          Wordmark()
-          Spacer()
-          Label(tr("仅限本机", "On device"), systemImage: "lock.fill").font(
-            .system(size: 11, weight: .medium)
-          ).foregroundStyle(Ink.accent).padding(.horizontal, 10).padding(.vertical, 6).background(
-            Ink.rose, in: Capsule())
-        }
-        Button(action: m.choose) {
-          VStack(spacing: 7) {
-            Image(systemName: m.ready ? "doc.text" : "plus.circle").font(
-              .system(size: 24, weight: .light)
-            ).foregroundStyle(Ink.accent)
-            Text(m.ready ? m.name : tr("选择或拖入一本书", "Choose or drop a book")).lineLimit(1)
-              .truncationMode(.middle).font(.system(size: 16, weight: .medium))
-            Text(m.ready ? m.info : tr("支持 PDF、扫描书和 UTF-8 TXT", "PDF, scanned books and UTF-8 TXT"))
-              .font(.system(size: 12)).foregroundStyle(Ink.muted)
-          }.frame(maxWidth: .infinity, minHeight: 96).background(
-            over ? Ink.rose : Color.white, in: RoundedRectangle(cornerRadius: 13)
-          ).overlay(
-            RoundedRectangle(cornerRadius: 13).stroke(
-              Ink.accent.opacity(over ? 0.8 : 0.4), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
-        }.buttonStyle(.plain).disabled(m.working).onDrop(
-          of: [UTType.fileURL.identifier], isTargeted: $over, perform: m.drop)
-        HStack {
-          Toggle(tr("下次导入 PDF 时全书 OCR", "OCR every PDF page"), isOn: $m.force).toggleStyle(
-            InkCheck()
-          ).help(
-            tr(
-              "默认只识别缺字、文字过少或疑似乱码的页面。全书 OCR 较慢，容易误认数字、人名。TXT 不受影响。",
-              "By default, only sparse or garbled pages use OCR. Full OCR is slower and may misread numbers or names. It does not affect TXT."
-            )
-          ).disabled(m.working)
-          Spacer()
-          if m.ready {
-            Button(tr("查看导入结果", "Review")) { m.importComplete = true }.buttonStyle(InkLink())
-              .disabled(m.working)
-          } else {
-            Button(tr("试读样书", "Try sample")) {
-              if let url = Bundle.main.url(forResource: "Sample", withExtension: "pdf") {
-                m.load(url)
-              }
-            }.buttonStyle(InkLink()).disabled(m.working)
-          }
-        }
-        Text(
-          m.force
-            ? tr("每页都重新认字，较慢，适合乱码 PDF。", "Slower. Use for PDFs with a broken text layer.")
-            : tr("自动提取文字，扫描页按需识别。TXT 无需 OCR。", "OCR runs as needed for PDFs. TXT skips OCR.")
-        ).font(.caption).foregroundStyle(Ink.muted)
-        Divider()
-        TextOptions(m: m) {
-          if m.isTranslation { m.setChinese(m.chineseMode) } else { m.startEnglish() }
-        }
-        Divider()
-        HStack {
-          Text(tr("阅读排版", "Layout")).font(.system(size: 16, weight: .semibold))
-          Spacer()
-          Toggle(tr("长段拆分", "Split long paragraphs"), isOn: $m.look.easy).toggleStyle(InkCheck())
-            .disabled(m.working).help(
-              tr(
-                "导出时按完整句子拆分过长的中文段落，不修改文字。", "Split long Chinese paragraphs at sentence boundaries.")
-            )
-          Spacer()
-          Button(tr("恢复默认", "Reset")) { m.look = Look() }.buttonStyle(InkLink()).disabled(m.working)
-        }
-        VStack(spacing: 15) {
-          HStack {
-            Picker("", selection: $m.look.serif) {
-              Text(tr("苹方", "PingFang")).tag(false)
-              Text(tr("宋体", "Songti")).tag(true)
-            }.labelsHidden().pickerStyle(.segmented)
-          }
-          adjust(tr("字号", "Size"), $m.look.size, 16...26, 1, "%.0f")
-          adjust(tr("行距", "Spacing"), $m.look.pitch, 1.4...2.2, 0.1, "%.1f")
-          adjust(tr("边距", "Margins"), $m.look.margin, 18...42, 2, "%.0f")
-        }.disabled(m.working)
-        Spacer(minLength: 0)
-        VStack(spacing: 10) {
-          if m.working {
-            HStack {
-              Text(m.message)
-              Spacer()
-              Button(tr("取消", "Cancel")) { m.cancel.cancel() }.buttonStyle(InkLink())
-            }
-            ProgressView(value: m.value)
-          } else {
-            Text(m.message.isEmpty ? tr("手机预览仅供参考，实际分页以阅读器为准。", "Page breaks may vary in your reader.") : m.message).foregroundStyle(Ink.muted).font(
-              .system(size: 12)
-            ).lineLimit(2)
-          }
-          Button(action: { if m.ready { m.save(air: true) } else { m.choose() } }) {
-            Label(
-              m.ready
-                ? (m.result == nil
-                  ? tr("生成 EPUB 并投送", "Build EPUB & AirDrop") : tr("再次隔空投送", "AirDrop again"))
-                : tr("选择本地书籍", "Choose a book"), systemImage: m.ready ? "airplayaudio" : "folder"
-            )
-            .font(.system(size: 15, weight: .medium)).foregroundStyle(.white).frame(
-              maxWidth: .infinity, minHeight: 44
-            ).background(Ink.accent, in: RoundedRectangle(cornerRadius: 10))
-          }.buttonStyle(.plain).disabled(
-            m.working || (m.ready && (m.length == 0 || m.currentLook != m.look))
-          ).opacity(m.working ? 0.45 : 1)
-          HStack {
-            Button {
-              m.goHome()
-            } label: {
-              Label(tr("返回书架", "Shelf"), systemImage: "chevron.left")
-            }
-            Spacer()
-            if m.ready { Button(tr("清空", "Clear")) { m.clear() } }
-            if let book = m.result {
-              Button(tr("用图书打开", "Open in Books")) { m.openBooks(book) }
-            } else if m.ready {
-              Button(tr("保存到书架", "Save to shelf")) { m.save(air: false) }.disabled(
-                m.length == 0 || m.currentLook != m.look)
-            }
-          }.buttonStyle(InkLink()).disabled(m.working)
-        }
-      }.padding(.horizontal, 32).padding(.vertical, 28).frame(width: Language.english ? 433 : 386)
-        .background(.white)
-      VStack(spacing: 16) {
-        if let cg = m.picture {
-          Image(decorative: cg, scale: 2).resizable().scaledToFit().clipShape(
-            RoundedRectangle(cornerRadius: 19)
-          ).shadow(color: .black.opacity(0.12), radius: 14, y: 7)
-        } else {
-          Spacer()
-          Text(
-            m.working
-              ? tr("正在准备预览", "Preparing preview")
-              : tr("请调整排版或选择文件", "Adjust layout or select a file")
-          ).foregroundStyle(Ink.muted)
-          Spacer()
-        }
-        HStack(spacing: 18) {
-          Button {
-            m.display(m.page - 1)
-          } label: {
-            Image(systemName: "chevron.left")
-          }.disabled(m.page == 0).keyboardShortcut(.leftArrow, modifiers: [])
-          Text(
-            m.ready
-              ? tr("手机预览  ·  \(m.page+1) / \(m.length)", "Preview  ·  \(m.page+1) / \(m.length)")
-              : tr("排版示例  ·  山里的邮局", "Sample · The Hillside Post Office")
-          ).font(.system(size: 12)).monospacedDigit()
-          Button {
-            m.display(m.page + 1)
-          } label: {
-            Image(systemName: "chevron.right")
-          }.disabled(m.page + 1 >= m.length).keyboardShortcut(.rightArrow, modifiers: [])
-        }.disabled(m.working)
-      }.padding(.vertical, 24).frame(minWidth: 368, maxWidth: .infinity, maxHeight: .infinity)
-        .background(Ink.stage)
-    }.frame(minWidth: 754, minHeight: 670).preferredColorScheme(.light).tint(Ink.accent)
-      .onChange(of: m.look) { _, _ in m.reflow() }
+  @State private var over = false
+
+  private var busy: Bool { m.working || m.importing || m.sending }
+  private var exportReady: Bool {
+    m.ready && !busy && m.length > 0 && m.currentLook == m.look
   }
-  func adjust(
+  var body: some View {
+    VStack(spacing: 0) {
+      toolbar
+      Color.black.opacity(0.09).frame(height: 1)
+      HStack(spacing: 0) {
+        settings
+        Color.black.opacity(0.07).frame(width: 1)
+        phonePreview
+      }
+    }
+    .frame(minWidth: 808, minHeight: 670)
+    .preferredColorScheme(.light).tint(Ink.accent)
+    .onChange(of: m.look) { _, _ in m.reflow() }
+  }
+
+  private var toolbar: some View {
+    HStack(spacing: 14) {
+      Wordmark()
+      Divider().frame(height: 22).padding(.horizontal, 3)
+      Button {
+        m.goHome()
+      } label: {
+        Label(tr("返回书架", "Back to shelf"), systemImage: "chevron.left")
+          .font(.system(size: 14, weight: .medium)).frame(height: 36)
+      }.buttonStyle(InkLink()).disabled(busy).keyboardShortcut("[", modifiers: .command)
+      Spacer(minLength: 8)
+      if m.ready {
+        Button {
+          m.clear()
+        } label: {
+          Label(tr("清空", "Clear"), systemImage: "xmark.circle")
+            .foregroundStyle(Ink.muted).frame(height: 36)
+        }.buttonStyle(.plain).disabled(busy)
+          .help(
+            tr("清空当前排版，保留原文件和书架副本。", "Clear the layout only. Source and shelf copies stay intact."))
+        if let book = m.result {
+          Button {
+            m.openBooks(book)
+          } label: {
+            Label(tr("用图书打开", "Open in Books"), systemImage: "book")
+          }.buttonStyle(BookActionStyle(width: Language.english ? 137 : 118)).disabled(busy)
+        } else {
+          Button {
+            m.save(air: false)
+          } label: {
+            Label(tr("保存到书架", "Save to shelf"), systemImage: "books.vertical")
+          }.buttonStyle(BookActionStyle(width: Language.english ? 132 : 118)).disabled(!exportReady)
+        }
+        Button {
+          m.save(air: true)
+        } label: {
+          Label(
+            m.result == nil
+              ? tr("生成 EPUB 并投送", "Build EPUB & AirDrop") : tr("再次隔空投送", "AirDrop again"),
+            systemImage: "airplayaudio")
+        }.buttonStyle(BookActionStyle(width: Language.english ? 184 : 164, kind: .primary))
+          .disabled(!exportReady)
+      } else {
+        Button {
+          if let url = Bundle.main.url(forResource: "Sample", withExtension: "pdf") { m.load(url) }
+        } label: {
+          Label(tr("试读样书", "Try sample"), systemImage: "book")
+        }.buttonStyle(InkLink()).disabled(busy)
+        Button(action: m.choose) {
+          Label(tr("选择本地书籍", "Choose a book"), systemImage: "folder")
+        }.buttonStyle(BookActionStyle(width: Language.english ? 145 : 130, kind: .primary))
+          .disabled(busy).keyboardShortcut("o")
+      }
+    }.padding(.horizontal, 34).frame(height: 70).background(Ink.canvas)
+  }
+
+  private var settings: some View {
+    GeometryReader { geo in
+      let gap = max(14, min(35, (geo.size.height - 477) / 8))
+      let controlGap = max(15, min(25, 15 + (geo.size.height - 635) / 17))
+      ScrollView {
+        VStack(alignment: .leading, spacing: gap) {
+          HStack(spacing: 11) {
+            Text(tr("书籍排版", "Book layout")).font(.system(size: 22, weight: .semibold))
+            GiltRule()
+            Spacer()
+            Label(tr("仅限本机", "On device"), systemImage: "lock.fill")
+              .font(.system(size: 11, weight: .medium)).foregroundStyle(Ink.muted)
+          }
+          bookCard
+          recognition
+          Divider()
+          TextOptions(m: m) {
+            if m.isTranslation { m.setChinese(m.chineseMode) } else { m.startEnglish() }
+          }
+          Divider()
+          typography(spacing: controlGap)
+        }.padding(.horizontal, 32).padding(.top, 24).padding(.bottom, 22)
+      }.scrollBounceBehavior(.basedOnSize)
+    }.frame(width: Language.english ? 442 : 406).background(Ink.canvas)
+  }
+
+  private var bookCard: some View {
+    Group {
+      if m.ready {
+        HStack(spacing: 14) {
+          Jacket(info: m.details ?? BookInfo(title: m.name), width: 50)
+          VStack(alignment: .leading, spacing: 6) {
+            Text(m.name).font(.system(size: 16, weight: .semibold)).lineLimit(1)
+              .truncationMode(.middle).help(m.name)
+            Text(m.layoutSummary).font(.system(size: 12)).foregroundStyle(Ink.muted)
+              .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 12) {
+              Button(tr("查看导入结果", "Review import")) { m.importComplete = true }
+              Divider().frame(height: 12)
+              Button(tr("更换书籍", "Change book"), action: m.choose).keyboardShortcut("o")
+            }.buttonStyle(InkLink()).font(.system(size: 12, weight: .medium))
+          }.frame(maxWidth: .infinity, alignment: .leading)
+        }.padding(.horizontal, 16).frame(minHeight: 100)
+      } else {
+        Button(action: m.choose) {
+          HStack(spacing: 15) {
+            Image(systemName: "plus.circle").font(.system(size: 27, weight: .light))
+              .foregroundStyle(Ink.accent)
+            VStack(alignment: .leading, spacing: 6) {
+              Text(tr("选择或拖入一本书", "Choose or drop a book")).font(
+                .system(size: 16, weight: .semibold))
+              Text(tr("支持 PDF、扫描书和 UTF-8 TXT", "PDF, scanned books and UTF-8 TXT"))
+                .font(.system(size: 12)).foregroundStyle(Ink.muted)
+            }
+          }.frame(maxWidth: .infinity, minHeight: 100).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+      }
+    }
+    .background(
+      over ? Ink.rose : (m.ready ? Color(.sRGB, white: 0.98, opacity: 1) : Ink.wash),
+      in: RoundedRectangle(cornerRadius: 12)
+    )
+    .overlay {
+      RoundedRectangle(cornerRadius: 12)
+        .strokeBorder(
+          over ? Ink.accent : (m.ready ? .black.opacity(0.07) : Ink.accent.opacity(0.36)),
+          style: StrokeStyle(lineWidth: 1, dash: m.ready && !over ? [] : [5, 4])
+        )
+        .allowsHitTesting(false)
+    }
+    .disabled(busy)
+    .onDrop(of: [UTType.fileURL.identifier], isTargeted: $over, perform: m.drop)
+  }
+
+  private var recognition: some View {
+    VStack(alignment: .leading, spacing: 9) {
+      Toggle(tr("下次导入 PDF 时全书 OCR", "OCR every page on the next PDF import"), isOn: $m.force)
+        .toggleStyle(InkCheck()).font(.system(size: 14, weight: .medium))
+        .help(
+          tr(
+            "仅对之后导入的 PDF 生效。需重新导入才能处理当前 PDF。全书 OCR 可能误识别人名和数字。",
+            "Applies to future PDF imports. Reimport this PDF to change recognition.")
+        )
+        .disabled(busy)
+      VStack(alignment: .leading, spacing: 5) {
+        ocrHint(
+          false, tr("不勾选", "Off"),
+          tr("优先提取文字，扫描页和疑似乱码页才用 OCR。", "Use OCR only for scans or garbled text."))
+        ocrHint(
+          true, tr("勾选后", "On"),
+          tr("每页都用 OCR，较慢，适合复制后文字乱码的 PDF。", "Scan every page. Slower, best for garbled PDFs."))
+      }
+    }
+  }
+  private func ocrHint(_ enabled: Bool, _ label: String, _ detail: String) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: 8) {
+      Text(label).fontWeight(.medium).foregroundStyle(m.force == enabled ? Ink.accent : Ink.muted)
+        .frame(width: Language.english ? 24 : 39, alignment: .leading)
+      Text(detail).foregroundStyle(Ink.muted).fixedSize(horizontal: false, vertical: true)
+    }.font(.system(size: 12))
+  }
+
+  private func typography(spacing: CGFloat) -> some View {
+    VStack(alignment: .leading, spacing: spacing) {
+      HStack {
+        Text(tr("阅读样式", "Typography")).font(.system(size: 16, weight: .semibold))
+        Spacer()
+        Button {
+          m.look = Look()
+        } label: {
+          Label(tr("恢复默认", "Reset"), systemImage: "arrow.counterclockwise")
+            .font(.system(size: 12))
+        }.buttonStyle(InkLink())
+      }
+      HStack(spacing: 12) {
+        Text(tr("字体", "Font")).frame(width: labelWidth, alignment: .leading)
+        Picker(tr("字体", "Font"), selection: $m.look.serif) {
+          Text(tr("苹方", "PingFang")).tag(false)
+          Text(tr("宋体", "Songti")).tag(true)
+        }.labelsHidden().pickerStyle(.segmented)
+      }
+      adjust(tr("字号", "Size"), $m.look.size, 16...26, 1, "%.0f")
+      adjust(tr("行距", "Spacing"), $m.look.pitch, 1.4...2.2, 0.1, "%.1f")
+      adjust(tr("边距", "Margins"), $m.look.margin, 18...42, 2, "%.0f")
+      Toggle(
+        tr("按完整句子拆分中文长段", "Split long Chinese paragraphs at sentence boundaries"),
+        isOn: $m.look.easy
+      )
+      .toggleStyle(InkCheck()).font(.system(size: 13))
+      .help(tr("只调整分段，不修改文字。", "Only paragraph breaks change."))
+    }.disabled(busy)
+  }
+  private var labelWidth: CGFloat { Language.english ? 55 : 30 }
+  private func adjust(
     _ label: String, _ value: Binding<Double>, _ bounds: ClosedRange<Double>, _ step: Double,
     _ fmt: String
   ) -> some View {
-    HStack(spacing: 14) {
-      Text(label)
-      Slider(value: value, in: bounds, step: step)
+    HStack(spacing: 12) {
+      Text(label).frame(width: labelWidth, alignment: .leading)
+      Slider(value: value, in: bounds, step: step).accessibilityLabel(label)
       Text(String(format: fmt, value.wrappedValue)).monospacedDigit().foregroundStyle(Ink.muted)
-        .frame(width: 32, alignment: .trailing)
+        .frame(width: 30, alignment: .trailing)
     }
+  }
+
+  private var phonePreview: some View {
+    VStack(spacing: 16) {
+      HStack(spacing: 16) {
+        turnPage(-1)
+        if let cg = m.picture {
+          Image(decorative: cg, scale: 2).resizable().interpolation(.high).scaledToFit()
+            .clipShape(RoundedRectangle(cornerRadius: 18))
+            .shadow(color: .black.opacity(0.12), radius: 14, y: 7)
+        } else {
+          Text(m.working ? tr("正在准备预览", "Preparing preview") : tr("请重新调整排版", "Adjust the layout"))
+            .foregroundStyle(Ink.muted).frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        turnPage(1)
+      }.frame(maxWidth: .infinity, maxHeight: .infinity)
+      VStack(spacing: 5) {
+        if m.working && m.stageTitle.isEmpty {
+          HStack {
+            Text(m.message)
+            Button(tr("取消", "Cancel")) { m.cancel.cancel() }.buttonStyle(InkLink())
+          }
+          ProgressView(value: m.value).frame(width: 160)
+        } else {
+          Text(m.ready ? tr("手机预览", "Phone preview") : tr("排版示例", "Sample preview"))
+            + Text("   ·   \(m.page + 1) / \(m.length)")
+          Text(
+            m.message.isEmpty ? tr("实际分页以阅读器为准", "Page breaks may vary in your reader") : m.message
+          )
+          .font(.caption).foregroundStyle(Ink.muted).lineLimit(1)
+        }
+      }.font(.system(size: 13, weight: .medium)).monospacedDigit().frame(height: 38)
+    }.padding(.horizontal, 16).padding(.vertical, 20)
+      .frame(minWidth: 360, maxWidth: .infinity, maxHeight: .infinity).background(Ink.stage)
+  }
+
+  private func turnPage(_ direction: Int) -> some View {
+    Button {
+      m.display(m.page + direction)
+    } label: {
+      Image(systemName: direction < 0 ? "chevron.left" : "chevron.right")
+        .font(.system(size: 14, weight: .medium)).frame(width: 32, height: 32)
+        .background(.white, in: Circle()).overlay(Circle().stroke(.black.opacity(0.06)))
+    }.buttonStyle(.plain)
+      .keyboardShortcut(direction < 0 ? .leftArrow : .rightArrow, modifiers: [])
+      .accessibilityLabel(direction < 0 ? tr("上一页", "Previous page") : tr("下一页", "Next page"))
+      .disabled(busy || !(0..<m.length).contains(m.page + direction))
   }
 }
 final class Lifecycle: NSObject, NSApplicationDelegate {

@@ -41,11 +41,32 @@ import Foundation
     precondition(files.allSatisfy { fm.fileExists(atPath: $0.path) })
     let c = try fixture(3)
     let d = try fixture(4)
-    let groups = [
-      EditionGroup(id: a.key, items: [a, b], main: b),
-      EditionGroup(id: c.key, items: [c], main: c),
-      EditionGroup(id: d.key, items: [d], main: d),
-    ]
+    // Interleave two editions in the input to exercise contiguous expansion.
+    func rows(_ selecting: Bool, _ query: String = "", grouped: Bool = true, alpha: Bool = false)
+      -> [EditionGroup]
+    {
+      EditionGroup.display(
+        [a, c, b, d], grouped: grouped, selecting: selecting, query: query, focus: b.id,
+        alphabetical: alpha)
+    }
+    let groups = rows(false)
+    precondition(groups.count == 3 && groups[0].items.count == 2 && groups[0].main.id == b.id)
+    let expandedRows = rows(true)
+    precondition(expandedRows.map(\.main.id) == [a.id, b.id, c.id, d.id])
+    precondition(expandedRows.allSatisfy { $0.items.count == 1 })
+    precondition(expandedRows[0].editionNumber == 1 && expandedRows[1].editionNumber == 2)
+    precondition(expandedRows[1].editionCount == 2 && expandedRows[2].editionCount == 1)
+    precondition(rows(true, "Edition 2").map(\.main.id) == [b.id])
+    precondition(rows(true, grouped: false).count == 4 && rows(false, grouped: false).count == 4)
+    var selected = ShelfSelection(active: true)
+    precondition(selected.targets(in: expandedRows).isEmpty)
+    selected.toggle(a.stamp, visible: expandedRows.map(\.main.stamp), range: false)
+    precondition(selected.targets(in: rows(true, alpha: true)).map(\.id) == [a.id])
+    selected.filter(rows(true, "Edition 2").map(\.main.stamp))
+    precondition(selected.stamps.isEmpty)
+    selected = ShelfSelection()
+    precondition(rows(selected.active).count == 3 && selected.targets(in: groups).isEmpty)
+    print("Auto-expand, edition labels, regrouping, sorting and filtering passed.")
     let visible = groups.map { $0.main.stamp }
     var picked = ShelfSelection(active: true)
     precondition(picked.stamps.isEmpty)
@@ -56,7 +77,7 @@ import Foundation
     let normal = picked.targets(in: groups)
     precondition(normal.map(\.id) == [b.id, c.id])
     precondition(picked.targets(in: [groups[1]]).map(\.id) == [c.id])
-    let ungrouped = [a, b, c, d].map { EditionGroup(id: $0.id, items: [$0], main: $0) }
+    let ungrouped = expandedRows
     precondition(picked.targets(in: ungrouped).map(\.id) == [b.id, c.id])
     picked.toggle(a.stamp, visible: ungrouped.map { $0.main.stamp }, range: false)
     let expanded = picked.targets(in: ungrouped)

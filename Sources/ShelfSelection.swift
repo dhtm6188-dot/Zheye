@@ -4,6 +4,53 @@ struct EditionGroup: Identifiable {
   let id: String
   let items: [LibraryBook]
   let main: LibraryBook
+  var editionNumber = 1
+  var editionCount = 1
+
+  // Keep every edition next to its siblings during removal without changing the
+  // user's stored grouping preference. Search still filters individual files.
+  static func display(
+    _ catalog: [LibraryBook], grouped: Bool, selecting: Bool,
+    query: String, focus: String, alphabetical: Bool
+  ) -> [EditionGroup] {
+    let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    var buckets = [String: [LibraryBook]]()
+    var order = [String]()
+    for book in catalog {
+      let key = (grouped || selecting) && book.info.title != "未命名书籍" ? book.key : book.id
+      if buckets[key] == nil { order.append(key) }
+      buckets[key, default: []].append(book)
+    }
+    if alphabetical {
+      order.sort { left, right in
+        let a = buckets[left]?.first?.info.title ?? ""
+        let b = buckets[right]?.first?.info.title ?? ""
+        return a.localizedStandardCompare(b) == .orderedAscending
+      }
+    }
+    func matches(_ book: LibraryBook) -> Bool {
+      term.isEmpty
+        || [book.info.title, book.info.subtitle, book.info.author, book.caption, book.id]
+          .contains { $0.localizedCaseInsensitiveContains(term) }
+    }
+    var results = [EditionGroup]()
+    for key in order {
+      guard let books = buckets[key] else { continue }
+      if selecting {
+        for (index, book) in books.enumerated() where matches(book) {
+          results.append(
+            EditionGroup(
+              id: book.id, items: [book], main: book,
+              editionNumber: index + 1, editionCount: books.count))
+        }
+      } else {
+        let matched = books.filter(matches)
+        guard let main = matched.first(where: { $0.id == focus }) ?? matched.first else { continue }
+        results.append(EditionGroup(id: key, items: books, main: main))
+      }
+    }
+    return results
+  }
 }
 
 // Selection follows a specific edition, never a grid position or just a title.

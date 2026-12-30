@@ -5,34 +5,49 @@
 <p align="center">Reflow PDFs, simplify Traditional Chinese and translate English to Chinese offline on your Mac.</p>
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong>　｜　<a href="https://github.com/dhtm6188-dot/Zheye/releases/latest">Download for Mac</a>　｜　<a href="LICENSE">MIT</a></p>
 
-![Zheye 1.19.2 HD walkthrough. Compare a PDF with its EPUB, use the compact toolbar to pick one or more books, cancel or undo removal, and send a converted book to iPhone.](docs/images/demo-en.webp)
+![Zheye 1.20 HD walkthrough showing automatic edition expansion, the new Book layout screen, OCR settings and the phone preview.](docs/images/demo-en.webp)
 
 <p align="center"><a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-en.webp">Full-size animation · 2000 × 1096</a>　·　<a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-en.gif">Smaller GIF</a></p>
 
-**Zheye in 50 seconds.** See how to select books, cancel and undo a removal. Then follow the Chinese and English editions of *The Art of War* from PDF to iPhone. The shelf uses a separate demo library. The phone and system picker are illustrations, and translation is sped up.
+**Zheye in 56 seconds.** Compare a page of *The Art of War* with the reflowed EPUB. Watch editions expand at 0:02 and explore the new layout screen at 0:22. Then see Chinese conversion, offline translation, AirDrop and Dark Mode.
 
-## The compact toolbar in 1.19.2
+The Mac views come from a separate demo library and public-domain texts. Processing is sped up. The phone and system picker are illustrations.
 
-Click **Delete** above the covers. The toolbar shrinks to two actions, **Delete** and **Cancel**. The Delete button stays in the same spot and the covers stay in place.
+## What’s new in Zheye 1.20
 
-![The compact toolbar before selection, with one title selected and with two titles selected. The Delete button shows the count.](docs/images/toolbar-en.png)
+### Delete expands grouped editions automatically
 
-1. **Enter selection mode.** The first click removes nothing. Delete stays disabled until you select a book.
-2. **Click covers.** Click again to deselect, or Shift-click to select a range. The toolbar shows cover thumbnails and titles. The count appears on the Delete button.
-3. **Check the count, then click again.** **Delete (1)** or **Delete (2)** moves the checked shelf copies and their metadata to the Mac Trash **without another confirmation dialog**.
+*The Art of War* normally has one cover. Click **Delete** to see Paper and Original side by side. Each copy has a checkbox, edition label, number and timestamp. The first click leaves every copy unchecked.
 
-**Cancel or undo?** Before removal, click **Cancel** or press Esc to exit without changing your shelf. After removal, click **Undo** beside the shelf heading to restore the whole batch. The banner stays visible for about 12 seconds.
+![Only the Paper edition of The Art of War is checked. Original remains on the shelf.](docs/images/delete-en.png)
+
+- **Choose a copy** by clicking its cover. Select every edition to remove the whole title. Click again to deselect, or Shift-click to select a range.
+- **Check the count, then click Delete (1)** to move the selected copy and its metadata directly to the Mac Trash. There’s no further confirmation. Unchecked editions, source files and Apple Books copies stay intact.
+- **Return to your preferred view** by clicking Cancel, pressing Esc or finishing the deletion. Editions regroup automatically if grouping was on. If it was off, they stay separate.
 
 <details>
-<summary>See the full shelf and how grouped editions work</summary>
+<summary>How do I undo a deletion? What if a search hides a selected book?</summary>
 
-![The shelf with Treasure Island and The Art of War selected](docs/images/delete-en.png)
+Click **Undo** beside the shelf heading within about 12 seconds to restore the whole batch. A search removes hidden copies from the selection. Zheye never empties the Trash.
 
-- Only the checked edition of a grouped book is removed. Turn off **Group editions** to pick individual copies. A search drops hidden books from the selection.
-- Source files, Apple Books and other devices keep their own copies. Zheye does not empty the Trash. Delivery caches follow the usual cleanup schedule.
-- Exit selection mode to bring back **Edit, Delete, Open in Books and AirDrop** above the covers. Choose **Edit** to change the title, author or cover.
+![The toolbar with no books selected, one selected and several selected.](docs/images/toolbar-en.png)
 
 </details>
+
+### Navigate, save and send from the top of Book layout
+
+Use **Back to shelf** on the left. On the right, **Clear** resets the current layout without deleting source files or saved copies. Choose **Save to shelf** or **Build EPUB & AirDrop**. Beside the title, you can review the import or change books.
+
+![Mac preview of Laying Plans with type size, spacing and margin controls](docs/images/layout-en.png)
+
+Adjust the font, size, line spacing and margins on the left. Watch the same paragraph reflow on the right. Click the arrows beside the preview or use the keyboard arrow keys to turn pages. Final pagination depends on your reader.
+
+| OCR every page on the next PDF import | When to use it |
+| --- | --- |
+| **Off (default)** | Read embedded text first. Zheye runs OCR only on scans or pages with apparently garbled text. |
+| **On** | If copied text is garbled throughout the book, turn this on and import the PDF again. Scanning every page takes longer. |
+
+Changing this option leaves the current book alone. TXT files skip OCR.
 
 [English PDF](https://sites.ualberta.ca/~enoch/Readings/The_Art_Of_War.pdf) · [Traditional Chinese PDF](https://zh.wikisource.org/api/rest_v1/page/pdf/%E5%AD%AB%E5%AD%90%E5%85%B5%E6%B3%95) · [Update older books](#one-book-one-reading-position)
 
@@ -97,16 +112,14 @@ The actual run reported **66 source pages, 0 OCR attempts and 0 image pages**. W
 
 <p align="center"><img src="docs/images/review-en.png" width="540" alt="Conversion results for The Art of War with the title, author and original cover"></p>
 
-![Mac preview of Laying Plans with type size, spacing and margin controls](docs/images/layout-en.png)
-
 - **Save & AirDrop** without translation uses the default Paper layout and opens the system picker.
-- After adjusting the layout, click **Build EPUB & AirDrop**. Use **Review** to return to the confirmation window.
+- After adjusting the layout, click **Build EPUB & AirDrop**. Use **Review import** to return to the confirmation window.
 - **Save to shelf** keeps the book for later. Select the cover and click **AirDrop** when ready.
 
 <details>
 <summary>What if the PDF is a scan?</summary>
 
-Zheye uses on-device Vision OCR when it finds sparse or garbled text. Enable **OCR every PDF page** before importing to force recognition. Pages with no usable text may be kept as images. Image text cannot reflow. Check names and numbers against the source.
+Zheye uses on-device Vision OCR when it finds sparse or garbled text. Enable **OCR every page on the next PDF import** before importing to force recognition. Pages with no usable text may be kept as images. Image text cannot reflow. Check names and numbers against the source.
 
 </details>
 

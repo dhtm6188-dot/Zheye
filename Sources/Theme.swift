@@ -143,3 +143,27 @@ struct InkCheck: ToggleStyle {
       .accessibilityValue(configuration.isOn ? tr("已选中", "Selected") : tr("未选中", "Not selected"))
   }
 }
+
+struct BookActionStyle: ButtonStyle {
+  enum Kind { case neutral, edit, danger, primary }
+  let width: CGFloat
+  var kind: Kind = .neutral
+  @Environment(\.isEnabled) private var enabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    let primary = kind == .primary
+    let background: Color = primary ? Ink.accent : (kind == .edit ? Ink.rose : Color.white)
+    return configuration.label
+      .font(.system(size: 13, weight: .medium)).lineLimit(1)
+      .foregroundStyle(primary ? .white : (kind == .neutral ? Ink.word : Ink.accent))
+      .frame(width: width, height: 38)
+      .background(background, in: RoundedRectangle(cornerRadius: 9))
+      .overlay {
+        RoundedRectangle(cornerRadius: 9).strokeBorder(
+          primary || kind == .edit
+            ? Color.clear : (kind == .danger ? Ink.accent.opacity(0.22) : .black.opacity(0.14)))
+      }
+      .contentShape(Rectangle())
+      .opacity(!enabled ? 0.42 : configuration.isPressed ? 0.65 : 1)
+  }
+}
