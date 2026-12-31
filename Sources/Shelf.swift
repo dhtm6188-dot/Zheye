@@ -594,6 +594,8 @@ private struct Shelf: View {
           tr("本机书架 · 投送包含书名与封面", "Local shelf · AirDrop includes title and cover"),
           systemImage: "lock.fill")
         Spacer()
+        BooksAfterAirDrop()
+        Divider().frame(height: 13)
         Button {
           if let folder = try? localFolder() { NSWorkspace.shared.open(folder) }
         } label: {

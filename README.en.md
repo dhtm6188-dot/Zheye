@@ -2,18 +2,28 @@
 
 <h1 align="center">Zheye · 折页</h1>
 
-<p align="center">Reflow PDFs, simplify Traditional Chinese and translate English to Chinese offline on your Mac.</p>
+<p align="center">Reflow PDFs, simplify Traditional Chinese and translate English to Chinese offline. Read the same EPUB on iPhone and Mac.</p>
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong>　｜　<a href="https://github.com/dhtm6188-dot/Zheye/releases/latest">Download for Mac</a>　｜　<a href="LICENSE">MIT</a></p>
 
-![Zheye 1.20 HD walkthrough showing automatic edition expansion, the new Book layout screen, OCR settings and the phone preview.](docs/images/demo-en.webp)
+![Zheye 1.20.1 HD walkthrough. Reflow a PDF into an EPUB and open it in Books on Mac after AirDrop to iPhone.](docs/images/demo-en.webp)
 
 <p align="center"><a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-en.webp">Full-size animation · 2000 × 1096</a>　·　<a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-en.gif">Smaller GIF</a></p>
 
-**Zheye in 56 seconds.** Compare a page of *The Art of War* with the reflowed EPUB. Watch editions expand at 0:02 and explore the new layout screen at 0:22. Then see Chinese conversion, offline translation, AirDrop and Dark Mode.
+**Zheye in 64 seconds.** Compare a PDF of *The Art of War* with the reflowed EPUB. See grouped editions expand at 0:02, explore the layout and OCR settings at 0:22, and watch how to open the same EPUB on Mac after AirDrop at 0:47.
 
-The Mac views come from a separate demo library and public-domain texts. Processing is sped up. The phone and system picker are illustrations.
+The Zheye screens use a separate demo library with public-domain texts. Processing and confirmation steps are shortened. AirDrop, iPhone and Apple Books screens are illustrations.
 
-## What’s new in Zheye 1.20
+## New in 1.20.1 · Open in Books on Mac after AirDrop
+
+In **Ready to review**, check **Also open in Books on Mac after AirDrop**, confirm and choose **Save & AirDrop**. When macOS reports a successful transfer, Zheye opens the same EPUB in Apple Books on your Mac, including the title, author and cover sent to your phone.
+
+<p align="center"><img src="docs/images/books-en.png" width="540" alt="Ready to review with Also open in Books on Mac after AirDrop enabled"></p>
+
+- **Off by default.** Zheye remembers your choice. You can also change it at the bottom of the shelf or in Book layout. To open one title, select it on the shelf and click **Open in Books**.
+- **Only for AirDrop from Zheye.** Books won’t open if you only save, cancel, use Finder to send manually or if the transfer fails.
+- **Reading progress stays with the reader.** Zheye does not sync reading positions or change system settings. Apple Books may sync books and reading activity through [iCloud](https://support.apple.com/guide/icloud/mm3941ae3362/icloud). For local-only reading, check both devices first.
+
+## Managing editions and book layout
 
 ### Delete expands grouped editions automatically
 
@@ -193,7 +203,7 @@ cd Zheye
 open "build/折页.app"
 ```
 
-Run `./test-trash.sh` to check removal and restoration on an isolated test shelf. Run `./test.sh` for mixed-PDF extraction, Chinese paragraph splitting, Chinese and English EPUBs, navigation and XML checks. If EPUBCheck is installed, use `EPUBCHECK_JAR=/path/to/epubcheck.jar ./test.sh` for additional validation.
+Run `./test-trash.sh` to check removal and restoration on an isolated shelf and simulate AirDrop success, cancellation, failure and duplicate callbacks. The tests never send files or change the Apple Books library. Run `./test.sh` for mixed-PDF extraction, Chinese paragraph splitting, Chinese and English EPUBs, navigation and XML checks. If EPUBCheck is installed, use `EPUBCHECK_JAR=/path/to/epubcheck.jar ./test.sh` for additional validation.
 
 Start with [page analysis](Sources/Parse.swift), [phone layout](Sources/Paper.swift), [EPUB generation](Sources/Ebook.swift) and [delivery copies](Sources/Delivery.swift). The author worked with OpenAI Codex to design and build Zheye.
 

@@ -2,18 +2,28 @@
 
 <h1 align="center">折页 · Zheye</h1>
 
-<p align="center">在 Mac 上重排 PDF、繁体转简体、离线英译中，生成适合 iPhone 阅读的 EPUB。</p>
+<p align="center">在 Mac 上重排 PDF、繁体转简体、离线英译中，生成可在 iPhone 和 Mac 上阅读的 EPUB。</p>
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a>　｜　<a href="https://github.com/dhtm6188-dot/Zheye/releases/latest">下载 Mac 版</a>　｜　<a href="LICENSE">MIT</a></p>
 
-![折页 1.20 高清演示。从 PDF 到 iPhone 阅读，展示删除时自动展开同书版本、新版书籍排版页、OCR 选择和手机预览。](docs/images/demo-zh.webp)
+![折页 1.20.1 高清演示。将 PDF 重排为 EPUB，投送给 iPhone 后也在 Mac 图书中打开。](docs/images/demo-zh.webp)
 
 <p align="center"><a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-zh.webp">高清动图 · 2000 × 1096</a>　·　<a href="https://raw.githubusercontent.com/dhtm6188-dot/Zheye/main/docs/images/demo-zh.gif">轻量 GIF</a></p>
 
-**56 秒看完折页。** 先看同一段《孙子兵法》在 PDF 和 EPUB 里的字号差别。第 2 秒看同书版本自动展开，第 22 秒看新版排版页，最后看繁简转换、离线英译中、隔空投送和深色模式。
+**64 秒看完折页。** 从《孙子兵法》的 PDF 和 EPUB 同屏对比开始。第 2 秒看同书版本如何展开，第 22 秒看排版和 OCR，第 47 秒看如何设置投送后在 Mac 上打开同一本书。
 
-演示使用独立书架和中英文公版读物。Mac 界面取自折页实测，转换过程已加速。手机界面和系统投送面板为示意。
+折页界面取自独立演示书架，使用中英文公版读物，转换和确认步骤已加速或略去。隔空投送、手机接收和 Mac 图书界面为示意。
 
-## 折页 1.20 的两处变化
+## 1.20.1 新增投送后在 Mac 上打开
+
+想在电脑上接着读？在「解析完成」窗口勾选 **投送后也用 Mac「图书」打开**，确认开启，再点 **保存并投送**。等系统报告投送完成，折页会把发给手机的同一份 EPUB 交给 Mac 上的 Apple 图书，保留书名、作者和封面。
+
+<p align="center"><img src="docs/images/books-zh.png" width="540" alt="折页的解析完成窗口中，已勾选投送后也用 Mac 图书打开"></p>
+
+- **默认关闭**。折页会记住你的选择，在书架底部或排版页也能随时取消勾选。只想打开某一本，在书架选中它，点 **用图书打开** 即可。
+- **仅限从折页发起的投送**。只保存到书架、取消投送、投送失败或从访达手动发送，都不会触发自动打开。
+- **阅读进度由阅读器管理**。折页不会同步阅读进度或改动系统设置。Apple 图书可能按 [iCloud 设置](https://support.apple.com/zh-cn/guide/icloud/mm3941ae3362/icloud)同步书籍和阅读信息。希望仅在设备上保存时，请先检查两台设备的设置。
+
+## 版本管理和书籍排版
 
 ### 删除时，同一本书的版本自动展开
 
@@ -193,7 +203,7 @@ cd Zheye
 open "build/折页.app"
 ```
 
-运行 `./test-trash.sh`，可在独立测试书架上验证删除与恢复。运行 `./test.sh` 检查混合 PDF、长段拆分、中英文 EPUB、章节导航与 XML。若本机已有 EPUBCheck，可运行 `EPUBCHECK_JAR=/path/to/epubcheck.jar ./test.sh` 做额外验证。
+运行 `./test-trash.sh`，可在独立测试书架上验证删除与恢复，并模拟投送成功、取消、失败和重复通知，检查何时应打开 Mac「图书」。测试不会实际发送文件或修改 Apple 图书书库。运行 `./test.sh` 检查混合 PDF、长段拆分、中英文 EPUB、章节导航与 XML。若本机已有 EPUBCheck，可运行 `EPUBCHECK_JAR=/path/to/epubcheck.jar ./test.sh` 做额外验证。
 
 想看实现，可以从 [版面解析](Sources/Parse.swift)、[手机排版](Sources/Paper.swift)、[EPUB 导出](Sources/Ebook.swift) 和 [投送副本](Sources/Delivery.swift) 开始。项目的设计与迭代由作者和 OpenAI Codex 协作完成。
 

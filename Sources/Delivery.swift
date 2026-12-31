@@ -320,26 +320,80 @@ func isDownloaded(_ url: URL) throws -> Bool {
   return false
 }
 
-final class TransferFeedback: NSObject, NSSharingServiceDelegate {
-  weak var model: Model?
-  init(_ model: Model) { self.model = model }
-  func sharingService(_ sharingService: NSSharingService, didShareItems items: [Any]) {
-    DispatchQueue.main.async {
-      self.model?.report(
-        tr("系统已完成共享操作。请在手机上确认接收。", "Sharing finished. Check your receiving device."))
+struct BooksAfterAirDrop: View {
+  static let key = "openInMacBooksAfterAirDrop"
+  @AppStorage(Self.key) private var enabled = false
+  @State private var ask = false
+
+  var body: some View {
+    Toggle(
+      tr("投送后也用 Mac「图书」打开", "Also open in Books on Mac after AirDrop"),
+      isOn: Binding(get: { enabled }, set: { value in
+        if value { ask = true } else { enabled = false }
+      })
+    )
+    .toggleStyle(InkCheck()).font(.system(size: 12, weight: .medium))
+    .help(tr("对之后的投送生效。Apple 图书的同步由 iCloud 设置决定。",
+             "Applies to future transfers. Apple Books sync depends on iCloud settings."))
+    .alert(tr("投送后也在 Mac 上打开？", "Open in Books on Mac after AirDrop?"), isPresented: $ask) {
+      Button(tr("取消", "Cancel"), role: .cancel) {}
+      Button(tr("开启", "Enable")) { enabled = true }
+    } message: {
+      Text(tr(
+        "今后每次隔空投送完成后，折页会将同一份 EPUB 交给 Mac「图书」。如果已开启「图书」的 iCloud 同步，书籍和阅读信息可能会上传到 iCloud。折页不会更改系统设置。",
+        "After each successful AirDrop, Zheye will open the same EPUB in Apple Books. If iCloud sync is enabled for Books, Apple may upload books and reading activity. Zheye will not change your system settings."))
     }
   }
+}
+
+final class TransferFeedback: NSObject, NSSharingServiceDelegate {
+  private weak var model: Model?
+  private let service: NSSharingService
+  private let booksCopy: URL?
+  private let open: (URL) -> Void
+
+  init(_ model: Model, service: NSSharingService, copy: URL, open: @escaping (URL) -> Void) {
+    self.model = model
+    self.service = service
+    self.open = open
+    // Bind this opt-in to this transfer, even if the shelf selection changes.
+    booksCopy = UserDefaults.standard.bool(forKey: BooksAfterAirDrop.key) ? copy : nil
+    super.init()
+    model.transfers[ObjectIdentifier(service)] = self
+    service.delegate = self
+  }
+
+  func sharingService(_ sharingService: NSSharingService, didShareItems items: [Any]) {
+    finish(sharingService, error: nil)
+  }
+
   func sharingService(
     _ sharingService: NSSharingService, didFailToShareItems items: [Any], error: Error
   ) {
+    finish(sharingService, error: error)
+  }
+
+  private func finish(_ sender: NSSharingService, error: Error?) {
     DispatchQueue.main.async {
-      if (error as NSError).code == NSUserCancelledError {
-        self.model?.report(
-          tr("投送已取消，书籍仍在书架。", "AirDrop canceled. Your book is still on the shelf."))
+      let key = ObjectIdentifier(sender)
+      guard sender === self.service, let model = self.model, model.transfers[key] === self else { return }
+      model.transfers[key] = nil
+      sender.delegate = nil
+      if let error {
+        if (error as NSError).code == NSUserCancelledError {
+          model.report(tr("投送已取消，书籍仍在书架。", "AirDrop canceled. Your book is still on the shelf."))
+        } else {
+          model.notice = tr(
+            "没有完成投送。请确认两台设备已开启无线局域网、蓝牙和隔空投送，再试一次。",
+            "Transfer failed. Check Wi-Fi, Bluetooth and AirDrop on both devices.")
+        }
+        return
+      }
+      if let copy = self.booksCopy, UserDefaults.standard.bool(forKey: BooksAfterAirDrop.key) {
+        model.report(tr("投送完成，正在用 Mac「图书」打开。", "AirDrop finished. Opening in Books on Mac."))
+        self.open(copy)
       } else {
-        self.model?.notice = tr(
-          "没有完成投送。请确认两台设备已开启无线局域网、蓝牙和隔空投送，再试一次。",
-          "Transfer failed. Check Wi-Fi, Bluetooth and AirDrop on both devices.")
+        model.report(tr("系统已完成共享操作。请在手机上确认接收。", "Sharing finished. Check your receiving device."))
       }
     }
   }
@@ -487,14 +541,16 @@ extension Model {
       }
     }
   }
-  func launchBooks(_ copy: URL) {
+  func launchBooks(_ copy: URL, activate: Bool = true) {
     let books = URL(fileURLWithPath: "/System/Applications/Books.app", isDirectory: true)
     guard FileManager.default.fileExists(atPath: books.path) else {
       notice = tr("未找到 Apple 图书，没有打开文件。", "Apple Books was not found.")
       return
     }
+    let configuration = NSWorkspace.OpenConfiguration()
+    configuration.activates = activate
     NSWorkspace.shared.open(
-      [copy], withApplicationAt: books, configuration: NSWorkspace.OpenConfiguration()
+      [copy], withApplicationAt: books, configuration: configuration
     ) { _, error in
       DispatchQueue.main.async {
         if error != nil {
@@ -516,10 +572,9 @@ extension Model {
       NSWorkspace.shared.activateFileViewerSelecting([copy])
       return
     }
-    sharing = service
-    let delegate = TransferFeedback(self)
-    shareDelegate = delegate
-    service.delegate = delegate
+    _ = TransferFeedback(self, service: service, copy: copy) { [weak self] url in
+      self?.launchBooks(url, activate: false)
+    }
     service.perform(withItems: [copy])
   }
 }
@@ -614,11 +669,11 @@ struct ImportComplete: View {
           ), systemImage: "exclamationmark.triangle"
         ).font(.caption).foregroundStyle(Color(red: 0.59, green: 0.30, blue: 0.07))
       }
-      Text(
-        tr(
-          "默认生成带章节目录的舒读版。投送包含书名、作者和封面。",
-          "Paper EPUB with chapter navigation. AirDrop includes the title, author and cover.")
-      ).font(.caption).foregroundStyle(Ink.muted)
+      VStack(alignment: .leading, spacing: 9) {
+        BooksAfterAirDrop()
+        Text(tr("投送包含书名、作者、封面和章节目录。", "AirDrop includes title, author, cover and chapter navigation."))
+          .font(.caption).foregroundStyle(Ink.muted)
+      }
       Divider()
       HStack {
         Button(tr("调整排版", "Layout")) { finish(0) }.buttonStyle(InkLink())

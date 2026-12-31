@@ -29,6 +29,7 @@ import Foundation
     }
     let a = try fixture(1)
     let b = try fixture(2)
+    testBooksAfterAirDrop(a.url, b.url)
     let first = try Data(contentsOf: a.url)
     let single = try ShelfTrash.move([a], selected: a.id)
     precondition(!fm.fileExists(atPath: a.url.path) && fm.fileExists(atPath: b.url.path))
@@ -108,5 +109,51 @@ import Foundation
     } catch is Failure {}
     precondition(files.allSatisfy { fm.fileExists(atPath: $0.path) })
     print("Shelf Trash, group selection, restore and stale-file checks passed.")
+  }
+
+  // Drive the sharing delegate without sending a file or touching the real Books library.
+  @MainActor private static func testBooksAfterAirDrop(_ first: URL, _ second: URL) {
+    let key = BooksAfterAirDrop.key
+    let prefs = UserDefaults.standard
+    prefs.removeObject(forKey: key)
+    defer { prefs.removeObject(forKey: key) }
+    let model = Model()
+    var opened = [URL]()
+    func begin(_ file: URL) -> (NSSharingService, TransferFeedback) {
+      let service = NSSharingService(title: "Test", image: NSImage(size: NSSize(width: 8, height: 8)),
+                                     alternateImage: nil, handler: {})
+      let feedback = TransferFeedback(model, service: service, copy: file) { opened.append($0) }
+      return (service, feedback)
+    }
+    func drain() {
+      RunLoop.current.run(until: Date().addingTimeInterval(0.12))
+      precondition(model.transfers.isEmpty)
+    }
+    let (off, offFeedback) = begin(first)
+    prefs.set(true, forKey: key)
+    offFeedback.sharingService(off, didShareItems: [first])
+    drain()
+    precondition(opened.isEmpty)
+    let (disabled, disabledFeedback) = begin(first)
+    prefs.set(false, forKey: key)
+    disabledFeedback.sharingService(disabled, didShareItems: [first])
+    drain()
+    precondition(opened.isEmpty)
+    prefs.set(true, forKey: key)
+    for code in [NSUserCancelledError, NSFileReadUnknownError] {
+      let (failed, feedback) = begin(first)
+      feedback.sharingService(failed, didFailToShareItems: [first],
+                              error: NSError(domain: NSCocoaErrorDomain, code: code))
+      drain()
+      precondition(opened.isEmpty)
+    }
+    let (a, fa) = begin(first)
+    let (b, fb) = begin(second)
+    fb.sharingService(b, didShareItems: [second])
+    fa.sharingService(a, didShareItems: [first])
+    fa.sharingService(a, didShareItems: [first])
+    drain()
+    precondition(opened == [second, first])
+    print("Mac Books opt-in, cancellation, failure, out-of-order and duplicate callbacks passed.")
   }
 }

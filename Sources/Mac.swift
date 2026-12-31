@@ -34,7 +34,6 @@ final class Model: ObservableObject, @unchecked Sendable {
   var translatedText: Manuscript?
   var originalText: TextSource?
   @Published var saved = [URL]()
-  var sharing: NSSharingService?
   @Published var catalog = [LibraryBook]()
   @Published var shelf = true
   @Published var focusID = ""
@@ -65,7 +64,7 @@ final class Model: ObservableObject, @unchecked Sendable {
   @Published var sending = false
   var pendingDrop: UUID?
   var toastID = UUID()
-  var shareDelegate: TransferFeedback?
+  var transfers = [ObjectIdentifier: TransferFeedback]()
   func openBooks(_ url: URL) { prepareDelivery(url, air: false) }
   func send(_ url: URL) { prepareDelivery(url, air: true) }
   @Published var picture: CGImage?
@@ -462,7 +461,7 @@ struct Studio: View {
 
   private var settings: some View {
     GeometryReader { geo in
-      let gap = max(14, min(35, (geo.size.height - 477) / 8))
+      let gap = max(14, min(35, (geo.size.height - (m.ready ? 508 : 477)) / 8))
       let controlGap = max(15, min(25, 15 + (geo.size.height - 635) / 17))
       ScrollView {
         VStack(alignment: .leading, spacing: gap) {
@@ -473,7 +472,10 @@ struct Studio: View {
             Label(tr("仅限本机", "On device"), systemImage: "lock.fill")
               .font(.system(size: 11, weight: .medium)).foregroundStyle(Ink.muted)
           }
-          bookCard
+          VStack(alignment: .leading, spacing: 12) {
+            bookCard
+            if m.ready { BooksAfterAirDrop().disabled(busy) }
+          }
           recognition
           Divider()
           TextOptions(m: m) {
